@@ -173,24 +173,20 @@
       background: rgba(255, 255, 255, 0.18);
       border-color: rgba(255, 255, 255, 0.58);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
-    /* 역 선택 드롭다운 다크 스모키 스타일 (흰 배경 겹침 방지) */
-    .station-select {
-      appearance: none;
-      -webkit-appearance: none;
-      -moz-appearance: none;
-      background-color: #262421 !important;
-      color: #FFFFFF !important;
-      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-      background-repeat: no-repeat;
-      background-position: right 0.75rem center;
-      background-size: 1rem;
-      padding-right: 2.35rem;
     }
-    .station-select option {
-      background-color: #262421;
-      color: #FFFFFF;
-      font-size: 15px;
-      font-weight: 700;
+
+    /* 노선도 SVG 인터랙티브 노드 스타일 */
+    .subway-station-node {
+      cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.25s ease;
+    }
+    .subway-station-node:hover circle.station-dot {
+      stroke-width: 4;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.95));
+    }
+    .subway-station-node:hover text.station-label {
+      fill: #FFFFFF;
+      font-weight: 900;
     }
 
     /* 커스텀 스크롤바 (설정 모달 전용) */
@@ -291,48 +287,48 @@
         <div class="relative z-10 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
             <span class="text-2xl drop-shadow" id="weatherIconBox">☀️</span>
-            <h2 class="text-xl font-black led-white-glow tracking-tight">오늘의 날씨</h2>
-            <span id="weatherLocation" class="text-xs font-bold px-3 py-1 rounded-full bg-black/35 backdrop-blur-md text-white border border-white/25">
-              부천시 중동역 일대
-            </span>
-          </div>
-
-          <button id="umbrellaStatusPill" onclick="toggleUmbrellaManual()" title="클릭하여 우산 필요 상태 수동 전환" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md transition cursor-pointer bg-black/40 border-white/25">
-            <span id="umbrellaIcon" class="text-base opacity-60">☂️</span>
-            <span class="text-xs font-extrabold tracking-wide text-white/80">우산</span>
-            <span id="umbrellaStateBadge" class="font-mono text-xs font-black px-2 py-0.5 rounded-full bg-white/15 text-white/75">OFF</span>
-          </button>
-        </div>
-
-        <!-- 중단: 7-세그먼트 현재 기온(°C) + 습도(%) + 날씨 상태 & 최저/최고 & 미세먼지 -->
-        <div class="relative z-10 flex items-center justify-between my-1 px-1">
-          <div class="flex items-center gap-6">
-            <div class="flex flex-col gap-1">
-              <span class="text-xs font-extrabold tracking-wider glass-text-soft">현재 기온</span>
-              <div id="tempLedBox" class="flex items-center"></div>
-            </div>
-            <div class="h-12 w-[1px] bg-white/25"></div>
-            <div class="flex flex-col gap-1">
-              <span class="text-xs font-extrabold tracking-wider glass-text-soft">현재 습도</span>
-              <div id="humidityLedBox" class="flex items-center"></div>
-            </div>
-          </div>
-
-          <div class="flex flex-col items-end gap-2">
-            <div class="bg-black/35 backdrop-blur-md border border-white/25 rounded-2xl px-4 py-2 text-right">
-              <div class="flex items-center justify-end gap-2">
-                <span id="weatherSourceTag" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 border border-emerald-300/30">LIVE</span>
-                <span id="weatherCondition" class="text-lg font-black led-white-glow">맑고 쾌청한 하늘</span>
+        <!-- 중단: 7-세그먼트 현재 기온(°C) + 습도(%) + 날씨 상태 & 최저/최고 + 우측 세로 5일 주간 날씨 -->
+        <div class="relative z-10 grid grid-cols-12 gap-3 my-1 items-stretch">
+          <!-- 좌측 8컬럼: 현재 기온·습도 + 오늘 상태 요약 -->
+          <div class="col-span-8 flex flex-col justify-between gap-2.5">
+            <div class="flex items-center justify-between px-1">
+              <div class="flex items-center gap-4">
+                <div class="flex flex-col gap-1">
+                  <span class="text-xs font-extrabold tracking-wider glass-text-soft">현재 기온</span>
+                  <div id="tempLedBox" class="flex items-center"></div>
+                </div>
+                <div class="h-11 w-[1px] bg-white/25"></div>
+                <div class="flex flex-col gap-1">
+                  <span class="text-xs font-extrabold tracking-wider glass-text-soft">현재 습도</span>
+                  <div id="humidityLedBox" class="flex items-center"></div>
+                </div>
               </div>
-              <div class="text-xs font-bold glass-text-soft mt-0.5">
-                체감 <strong id="weatherFeels" class="text-white">-3°</strong> · 최저 <strong id="weatherMin" class="text-sky-200">-4°</strong> / 최고 <strong id="weatherMax" class="text-amber-200">5°</strong>
+
+              <div class="bg-black/35 backdrop-blur-md border border-white/25 rounded-2xl px-3.5 py-2 text-right">
+                <div class="flex items-center justify-end gap-1.5">
+                  <span id="weatherSourceTag" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 border border-emerald-300/30">LIVE</span>
+                  <span id="weatherCondition" class="text-base font-black led-white-glow">맑고 쾌청한 하늘</span>
+                </div>
+                <div class="text-xs font-bold glass-text-soft mt-0.5">
+                  체감 <strong id="weatherFeels" class="text-white">-3°</strong> · 최저 <strong id="weatherMin" class="text-sky-200">-4°</strong> / 최고 <strong id="weatherMax" class="text-amber-200">5°</strong>
+                </div>
               </div>
             </div>
-            <div class="flex items-center gap-2 text-xs font-extrabold">
+
+            <div class="flex items-center gap-1.5 text-xs font-extrabold">
               <span class="bg-black/35 backdrop-blur-md border border-white/25 px-2.5 py-1 rounded-xl text-white">미세 <strong id="pm10Badge" class="text-emerald-300">좋음</strong></span>
               <span class="bg-black/35 backdrop-blur-md border border-white/25 px-2.5 py-1 rounded-xl text-white">초미세 <strong id="pm25Badge" class="text-emerald-300">좋음</strong></span>
               <span class="bg-black/35 backdrop-blur-md border border-white/25 px-2.5 py-1 rounded-xl text-white">최대강수 <strong id="morningRain" class="text-sky-200">0%</strong></span>
             </div>
+          </div>
+
+          <!-- 우측 4컬럼: 이번 주 날씨 (세로 5일 예보) -->
+          <div class="col-span-4 bg-black/38 backdrop-blur-md border border-white/22 rounded-2xl px-3 py-2 flex flex-col justify-between">
+            <div class="flex items-center justify-between border-b border-white/15 pb-1 mb-1">
+              <span class="text-[11px] font-black tracking-wider text-sky-200">이번 주 날씨</span>
+              <span class="text-[10px] font-bold text-white/65">5일 예보</span>
+            </div>
+            <div id="weeklyWeatherList" class="flex flex-col justify-between gap-1 flex-1"></div>
           </div>
         </div>
 
@@ -350,18 +346,28 @@
         </div>
       </section>
 
-      <!-- [위젯 2: 우측 상단] 지하철 실시간 도착 정보 (원하는 역 자유 선택 가능) -->
+      <!-- [위젯 2: 우측 상단] 지하철 실시간 도착 정보 (노선도 맵 선택 지원) -->
       <section class="col-span-7 row-span-1 glass-acrylic-card p-6 flex flex-col justify-between overflow-hidden">
         <div class="relative z-10 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-3">
+          <div class="flex items-center gap-3 min-w-0">
             <!-- 선택된 호선 동적 배지 -->
             <div id="subwayLineBadge" class="px-3 h-10 min-w-[40px] rounded-full bg-line1 border-2 border-white/85 flex items-center justify-center font-mono text-lg font-black text-white shadow-md shrink-0">
               1
             </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <!-- 역 즉시 전환 드롭다운 -->
-              <select id="stationQuickSelect" onchange="onQuickStationChange(this.value)" title="원하는 지하철역을 즉시 선택하세요" class="station-select border border-white/35 hover:border-white/60 rounded-xl px-3.5 py-1.5 text-xl font-black tracking-tight cursor-pointer transition shadow-inner">
-              </select>
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <!-- 현재 선택된 역 타이틀 -->
+              <h2 id="subwayStationTitle" class="text-2xl font-black led-white-glow tracking-tight">
+                중동역 실시간 열차
+              </h2>
+              <!-- 수도권 전체 노선도 팝업 버튼 -->
+              <button onclick="openSubwayMapModal()" title="서울·수도권 전체 전철 노선도에서 역 선택하기" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white/18 hover:bg-white/30 active:scale-95 border border-white/40 text-white text-xs font-black shadow-sm transition cursor-pointer">
+                <svg class="w-4 h-4 text-sky-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+                  <line x1="9" y1="3" x2="9" y2="18"></line>
+                  <line x1="15" y1="6" x2="15" y2="21"></line>
+                </svg>
+                <span>노선도</span>
+              </button>
               <span id="subwayLineLabel" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/12 text-white border border-white/25">
                 1호선 · 평일 운행
               </span>
@@ -377,7 +383,7 @@
               🔄 새로고침
             </button>
             <button onclick="openSettingsModal('subway')" class="text-xs font-bold text-white/90 hover:text-white bg-white/16 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 rounded-xl transition cursor-pointer">
-              역 변경 · 설정
+              설정
             </button>
           </div>
         </div>
@@ -385,8 +391,16 @@
         <!-- 상행선/내선 핵심 대형 LED 카드 2개 -->
         <div class="relative z-10 my-1">
           <div class="flex items-center justify-between mb-2.5">
-            <div class="flex items-center gap-2.5">
-              <span id="upboundBadgeTag" class="px-2.5 py-0.5 rounded-lg bg-line1 border border-white/40 text-white text-xs font-extrabold">상행선 주방향</span>
+            <div class="flex items-center gap-3">
+              <!-- 상행 / 하행 명시적 2버튼 선택기 -->
+              <div class="inline-flex items-center p-1 rounded-xl bg-black/40 border border-white/25 gap-1">
+                <button id="dirBtnUp" onclick="setSubwayPrimaryDirection('up')" class="px-3 py-1 rounded-lg text-xs font-black transition cursor-pointer bg-line1 text-white shadow-sm">
+                  상행
+                </button>
+                <button id="dirBtnDown" onclick="setSubwayPrimaryDirection('down')" class="px-3 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer text-white/70 hover:text-white">
+                  하행
+                </button>
+              </div>
               <span id="upboundDirectionDesc" class="text-base font-extrabold glass-text-crisp">서울 · 용산 · 청량리 · 소요산 방면</span>
             </div>
             <span id="subwaySubStatus" class="text-xs glass-text-soft font-semibold">실시간 위치 확인 중</span>
@@ -395,14 +409,14 @@
           <div id="upboundContainer" class="grid grid-cols-2 gap-4"></div>
         </div>
 
-        <!-- 하단: 다음 상행 열차 예고 + 반대방면(하행선/외선) 보조 표시 -->
+        <!-- 하단: 다음 열차 예고 + 반대방면 보조 표시 -->
         <div class="relative z-10 grid grid-cols-12 gap-3.5 pt-1">
           <div class="col-span-7 glass-inner-pocket rounded-2xl px-4 py-2.5 flex items-center justify-between">
             <span id="nextUpLabel" class="text-xs font-extrabold glass-text-soft shrink-0 mr-2">다음 상행</span>
             <div id="upboundNextList" class="flex items-center gap-2 overflow-hidden text-sm font-bold text-white"></div>
           </div>
 
-          <div class="col-span-5 glass-inner-pocket rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+          <button onclick="toggleSubwayPrimaryDirection()" title="클릭하여 이 방면을 주방향으로 올리기" class="col-span-5 glass-inner-pocket hover:bg-white/10 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2 transition cursor-pointer text-left">
             <div class="flex items-center gap-2 min-w-0">
               <span id="downboundBadgeTag" class="px-2 py-0.5 rounded-md bg-white/15 border border-white/25 text-white text-xs font-bold shrink-0">하행</span>
               <span id="downboundDirectionDesc" class="text-xs font-bold glass-text-crisp truncate">반대 방면</span>
@@ -410,7 +424,7 @@
             <div id="downboundSummary" class="font-mono text-sm font-extrabold led-white-glow shrink-0">
               3분 후 · 11분 후
             </div>
-          </div>
+          </button>
         </div>
       </section>
 
@@ -508,6 +522,87 @@
     <div class="bg-stone-900/95 backdrop-blur-md border border-white/40 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold">
       <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
       <span id="toastMessage">설정이 저장되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- 수도권 전체 전철 노선도 선택 모달 -->
+  <div id="subwayMapModal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-md flex items-center justify-center p-5">
+    <div class="bg-[#1E1D1B] border-2 border-white/30 rounded-3xl w-full max-w-[1560px] h-[90vh] flex flex-col shadow-2xl overflow-hidden text-white">
+      <!-- 모달 상단 헤더 & 검색 & 줌 컨트롤 -->
+      <div class="flex flex-wrap items-center justify-between gap-3 px-6 py-4 border-b border-white/15 bg-[#262421]">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-sky-500/25 border border-sky-300/40 flex items-center justify-center text-sky-300">
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"></polygon>
+              <line x1="9" y1="3" x2="9" y2="18"></line>
+              <line x1="15" y1="6" x2="15" y2="21"></line>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-xl font-black tracking-tight flex items-center gap-2">
+              <span>서울 · 수도권 전철 전체 노선도</span>
+              <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/12 text-white/85 border border-white/20">노선도에서 역을 직접 클릭하세요</span>
+            </h3>
+            <p class="text-xs text-white/65 mt-0.5">마우스 드래그로 이동 · 휠 또는 우측 버튼으로 확대/축소 · 환승역 클릭 시 호선 선택 가능</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <!-- 노선도 내 역명 찾기 -->
+          <div class="relative">
+            <input type="text" id="mapSearchInput" oninput="searchStationOnMap(this.value)" onkeydown="if(event.key==='Enter') selectFirstMatchedStation()" placeholder="노선도 내 역 이름 검색 (예: 중동, 강남, 판교)" class="w-72 bg-black/45 border border-white/30 focus:border-sky-400 rounded-xl pl-9 pr-3 py-2 text-sm font-bold text-white placeholder-white/45" />
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-white/50 text-sm">🔍</span>
+          </div>
+
+          <!-- 줌 컨트롤 -->
+          <div class="flex items-center gap-1 bg-black/40 border border-white/20 rounded-xl p-1">
+            <button onclick="zoomSubwayMap(1.25)" title="확대" class="w-8 h-8 rounded-lg hover:bg-white/15 font-black text-base cursor-pointer">+</button>
+            <button onclick="zoomSubwayMap(0.8)" title="축소" class="w-8 h-8 rounded-lg hover:bg-white/15 font-black text-base cursor-pointer">−</button>
+            <button onclick="resetSubwayMapView()" title="전체 노선도 보기" class="px-2.5 h-8 rounded-lg hover:bg-white/15 text-xs font-extrabold cursor-pointer">전체보기</button>
+          </div>
+
+          <button onclick="closeSubwayMapModal()" class="w-10 h-10 rounded-xl bg-white/12 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center font-black text-base cursor-pointer">
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <!-- 노선별 하이라이트 필터 바 -->
+      <div id="mapLineFilterBar" class="flex items-center gap-1.5 px-6 py-2.5 bg-[#181715] border-b border-white/10 overflow-x-auto shrink-0"></div>
+
+      <!-- 인터랙티브 SVG 노선도 뷰포트 -->
+      <div id="subwayMapViewport" class="relative flex-1 bg-[#141312] overflow-hidden cursor-grab active:cursor-grabbing">
+        <svg id="seoulSubwaySvg" viewBox="0 0 2800 1900" class="w-full h-full select-none">
+          <defs>
+            <pattern id="mapGrid" width="80" height="80" patternUnits="userSpaceOnUse">
+              <path d="M 80 0 L 0 0 0 80" fill="none" stroke="rgba(255,255,255,0.03)" stroke-width="1"/>
+            </pattern>
+          </defs>
+          <rect width="2800" height="1900" fill="url(#mapGrid)" />
+          <g id="mapTransformGroup">
+            <!-- 한강 물줄기 지형 가이드 -->
+            <path d="M 140 880 Q 650 860, 960 980 T 1650 960 T 2280 830 T 2740 800" fill="none" stroke="rgba(56, 189, 248, 0.14)" stroke-width="38" stroke-linecap="round" />
+            <text x="820" y="945" fill="rgba(125, 211, 252, 0.35)" font-size="18" font-weight="800" letter-spacing="5">한 강 (HAN RIVER)</text>
+            <text x="1840" y="925" fill="rgba(125, 211, 252, 0.35)" font-size="18" font-weight="800" letter-spacing="5">한 강</text>
+
+            <!-- 노선 폴리라인 레이어 -->
+            <g id="mapLinesLayer"></g>
+            <!-- 역 노드 및 라벨 레이어 -->
+            <g id="mapStationsLayer"></g>
+          </g>
+        </svg>
+
+        <!-- 환승역 호선 선택 팝오버 (여러 호선이 지나는 역 클릭 시 표시) -->
+        <div id="transferLinePicker" class="hidden absolute left-1/2 bottom-6 -translate-x-1/2 bg-[#262421]/95 backdrop-blur-xl border-2 border-white/40 rounded-2xl px-6 py-4 shadow-2xl flex items-center gap-4 z-20">
+          <div>
+            <div class="text-xs font-bold text-white/70">환승역 선택됨</div>
+            <div id="transferPickerTitle" class="text-xl font-black text-white">신도림역</div>
+          </div>
+          <div class="h-8 w-[1px] bg-white/20"></div>
+          <div id="transferPickerButtons" class="flex items-center gap-2 flex-wrap"></div>
+          <button onclick="document.getElementById('transferLinePicker').classList.add('hidden')" class="ml-2 text-xs text-white/60 hover:text-white underline cursor-pointer">닫기</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -779,6 +874,579 @@
     }
 
     /*************************************************************************
+     * 4. 수도권 전체 전철 노선도 데이터 & 인터랙티브 맵 렌더러 (전 역 완비)
+     *************************************************************************/
+    const SUBWAY_MAP_LINES = [
+      {
+        id: '1001', name: '1호선(경인·경원)', color: '#2563EB', width: 7,
+        stations: [
+          ['인천', 100, 1260], ['동인천', 145, 1260], ['도원', 190, 1260], ['제물포', 235, 1260],
+          ['도화', 280, 1260], ['주안', 325, 1260], ['간석', 370, 1245], ['동암', 415, 1225],
+          ['백운', 460, 1205], ['부평', 505, 1185], ['부개', 550, 1165], ['송내', 595, 1145],
+          ['중동', 640, 1125], ['부천', 685, 1105], ['소사', 730, 1085], ['역곡', 775, 1065],
+          ['온수', 820, 1045], ['오류동', 865, 1030], ['개봉', 910, 1015], ['구일', 955, 1000],
+          ['구로', 1000, 985], ['신도림', 1060, 950], ['영등포', 1110, 915], ['신길', 1160, 885],
+          ['대방', 1210, 865], ['노량진', 1260, 865], ['용산', 1320, 815], ['남영', 1345, 765],
+          ['서울', 1370, 710], ['시청', 1370, 635], ['종각', 1430, 605], ['종로3가', 1495, 605],
+          ['종로5가', 1560, 605], ['동대문', 1625, 605], ['동묘앞', 1680, 595], ['신설동', 1735, 575],
+          ['제기동', 1790, 555], ['청량리', 1850, 535], ['회기', 1900, 495], ['외대앞', 1920, 455],
+          ['신이문', 1920, 415], ['석계', 1920, 375], ['광운대', 1920, 335], ['월계', 1920, 295],
+          ['녹천', 1920, 255], ['창동', 1920, 215], ['방학', 1920, 180], ['도봉', 1920, 145],
+          ['도봉산', 1920, 110], ['망월사', 1920, 80], ['회룡', 1900, 55], ['의정부', 1850, 45],
+          ['가능', 1800, 45], ['녹양', 1750, 45], ['양주', 1700, 45], ['덕계', 1650, 45],
+          ['덕정', 1600, 45], ['지행', 1550, 45], ['동두천중앙', 1500, 45], ['보산', 1450, 45],
+          ['동두천', 1400, 45], ['소요산', 1350, 45], ['청산', 1300, 45], ['전곡', 1250, 45],
+          ['연천', 1200, 45]
+        ]
+      },
+      {
+        id: '1001_S', lineIdRef: '1001', name: '1호선(경부·신창)', color: '#2563EB', width: 6,
+        stations: [
+          ['구로', 1000, 985], ['가산디지털단지', 1000, 1065], ['독산', 1000, 1120], ['금천구청', 1000, 1175],
+          ['석수', 1020, 1230], ['관악', 1040, 1280], ['안양', 1060, 1330], ['명학', 1080, 1380],
+          ['금정', 1105, 1430], ['군포', 1125, 1480], ['당정', 1145, 1525], ['의왕', 1165, 1570],
+          ['성균관대', 1185, 1615], ['화서', 1205, 1660], ['수원', 1225, 1705], ['세류', 1225, 1745],
+          ['병점', 1225, 1785], ['세마', 1225, 1815], ['오산대', 1225, 1845], ['오산', 1225, 1875],
+          ['진위', 1175, 1875], ['송탄', 1125, 1875], ['서정리', 1075, 1875], ['평택지제', 1025, 1875],
+          ['평택', 975, 1875], ['성환', 925, 1875], ['직산', 875, 1875], ['두정', 825, 1875],
+          ['천안', 775, 1875], ['봉명', 725, 1875], ['쌍용', 675, 1875], ['아산', 625, 1875],
+          ['배방', 575, 1875], ['온양온천', 525, 1875], ['신창', 475, 1875]
+        ]
+      },
+      {
+        id: '1001_B', lineIdRef: '1001', name: '1호선(지선)', color: '#2563EB', width: 5,
+        stations: [
+          ['금천구청', 1000, 1175], ['광명', 920, 1210]
+        ]
+      },
+      {
+        id: '1001_B2', lineIdRef: '1001', name: '1호선(서동탄)', color: '#2563EB', width: 5,
+        stations: [
+          ['병점', 1225, 1785], ['서동탄', 1310, 1785]
+        ]
+      },
+      {
+        id: '1002', name: '2호선(본선)', color: '#16A34A', width: 7, closed: true,
+        stations: [
+          ['시청', 1370, 635], ['을지로입구', 1435, 650], ['을지로3가', 1500, 650], ['을지로4가', 1565, 650],
+          ['동대문역사문화공원', 1630, 650], ['신당', 1695, 690], ['상왕십리', 1745, 720], ['왕십리', 1795, 750],
+          ['한양대', 1850, 785], ['뚝섬', 1905, 820], ['성수', 1960, 855], ['건대입구', 2015, 915],
+          ['구의', 2045, 975], ['강변', 2045, 1040], ['잠실나루', 2005, 1105], ['잠실', 1955, 1155],
+          ['잠실새내', 1890, 1175], ['종합운동장', 1825, 1175], ['삼성', 1760, 1175], ['선릉', 1695, 1175],
+          ['역삼', 1630, 1175], ['강남', 1565, 1175], ['교대', 1500, 1175], ['서초', 1435, 1175],
+          ['방배', 1370, 1175], ['사당', 1305, 1175], ['낙성대', 1245, 1150], ['서울대입구', 1185, 1125],
+          ['봉천', 1135, 1095], ['신림', 1095, 1060], ['신대방', 1065, 1025], ['구로디지털단지', 1045, 995],
+          ['대림', 1045, 970], ['신도림', 1060, 950], ['문래', 1060, 885], ['영등포구청', 1060, 820],
+          ['당산', 1060, 755], ['합정', 1095, 675], ['홍대입구', 1145, 625], ['신촌', 1200, 610],
+          ['이대', 1255, 610], ['아현', 1305, 615], ['충정로', 1340, 625]
+        ]
+      },
+      {
+        id: '1002_S', lineIdRef: '1002', name: '2호선(성수지선)', color: '#16A34A', width: 5,
+        stations: [
+          ['성수', 1960, 855], ['용답', 1905, 795], ['신답', 1850, 745], ['용두', 1795, 660], ['신설동', 1735, 575]
+        ]
+      },
+      {
+        id: '1002_J', lineIdRef: '1002', name: '2호선(신정지선)', color: '#16A34A', width: 5,
+        stations: [
+          ['신도림', 1060, 950], ['도림천', 990, 920], ['양천구청', 930, 895], ['신정네거리', 875, 895], ['까치산', 835, 875]
+        ]
+      },
+      {
+        id: '1003', name: '3호선', color: '#EA580C', width: 6,
+        stations: [
+          ['대화', 740, 120], ['주엽', 780, 155], ['정발산', 820, 190], ['마두', 860, 225],
+          ['백석', 900, 260], ['대곡', 945, 300], ['화정', 990, 335], ['원당', 1035, 365],
+          ['원흥', 1075, 395], ['삼송', 1115, 425], ['지축', 1150, 455], ['구파발', 1185, 485],
+          ['연신내', 1220, 515], ['불광', 1255, 540], ['녹번', 1285, 560], ['홍제', 1310, 575],
+          ['무악재', 1330, 590], ['독립문', 1345, 600], ['경복궁', 1375, 565], ['안국', 1435, 565],
+          ['종로3가', 1495, 605], ['을지로3가', 1500, 650], ['충무로', 1525, 700], ['동대입구', 1555, 750],
+          ['약수', 1585, 800], ['금호', 1605, 845], ['옥수', 1625, 890], ['압구정', 1615, 985],
+          ['신사', 1585, 1035], ['잠원', 1545, 1065], ['고속터미널', 1505, 1095], ['교대', 1500, 1175],
+          ['남부터미널', 1525, 1235], ['양재', 1565, 1285], ['매봉', 1620, 1300], ['도곡', 1675, 1300],
+          ['대치', 1730, 1300], ['학여울', 1785, 1300], ['대청', 1840, 1300], ['일원', 1895, 1300],
+          ['수서', 1950, 1300], ['가락시장', 2015, 1300], ['경찰병원', 2075, 1300], ['오금', 2135, 1300]
+        ]
+      },
+      {
+        id: '1004', name: '4호선', color: '#0284C7', width: 6,
+        stations: [
+          ['진접', 2280, 90], ['오남', 2220, 115], ['별내별가람', 2160, 140], ['당고개', 2100, 165],
+          ['상계', 2040, 190], ['노원', 1980, 215], ['창동', 1920, 215], ['쌍문', 1875, 255],
+          ['수유', 1835, 295], ['미아', 1795, 335], ['미아사거리', 1755, 375], ['길음', 1715, 415],
+          ['성신여대입구', 1680, 455], ['한성대입구', 1650, 500], ['혜화', 1630, 550], ['동대문', 1625, 605],
+          ['동대문역사문화공원', 1630, 650], ['충무로', 1525, 700], ['명동', 1465, 705], ['회현', 1415, 705],
+          ['서울', 1370, 710], ['숙대입구', 1355, 765], ['삼각지', 1345, 815], ['신용산', 1340, 860],
+          ['이촌', 1345, 910], ['동작', 1320, 1005], ['총신대입구(이수)', 1305, 1090], ['사당', 1305, 1175],
+          ['남태령', 1270, 1235], ['선바위', 1235, 1275], ['경마공원', 1200, 1310], ['대공원', 1170, 1340],
+          ['과천', 1145, 1365], ['정부과천청사', 1125, 1385], ['인덕원', 1115, 1405], ['평촌', 1110, 1415],
+          ['범계', 1108, 1423], ['금정', 1105, 1430], ['산본', 1055, 1475], ['수리산', 1005, 1515],
+          ['대야미', 955, 1555], ['반월', 905, 1595], ['상록수', 855, 1635], ['한대앞', 805, 1675],
+          ['중앙', 755, 1705], ['고잔', 705, 1725], ['초지', 655, 1745], ['안산', 605, 1765],
+          ['신길온천', 555, 1785], ['정왕', 505, 1805], ['오이도', 455, 1825]
+        ]
+      },
+      {
+        id: '1005', name: '5호선', color: '#7C3AED', width: 6,
+        stations: [
+          ['방화', 575, 625], ['개화산', 605, 655], ['김포공항', 635, 685], ['송정', 665, 715],
+          ['마곡', 695, 745], ['발산', 725, 775], ['우장산', 755, 805], ['화곡', 795, 840],
+          ['까치산', 835, 875], ['신정', 895, 875], ['목동', 950, 865], ['오목교', 1005, 850],
+          ['양평', 1035, 835], ['영등포구청', 1060, 820], ['영등포시장', 1105, 820], ['신길', 1160, 885],
+          ['여의도', 1205, 820], ['여의나루', 1245, 795], ['마포', 1280, 755], ['공덕', 1305, 710],
+          ['애오개', 1320, 665], ['충정로', 1340, 625], ['서대문', 1375, 595], ['광화문', 1420, 585],
+          ['종로3가', 1495, 605], ['을지로4가', 1565, 650], ['동대문역사문화공원', 1630, 650], ['청구', 1695, 730],
+          ['신금호', 1735, 745], ['행당', 1765, 750], ['왕십리', 1795, 750], ['마장', 1845, 750],
+          ['답십리', 1895, 750], ['장한평', 1945, 750], ['군자', 1995, 750], ['아차산', 2045, 775],
+          ['광나루', 2095, 805], ['천호', 2145, 845], ['강동', 2205, 865], ['길동', 2265, 850],
+          ['굽은다리', 2325, 835], ['명일', 2385, 820], ['고덕', 2445, 805], ['상일동', 2505, 790],
+          ['강일', 2565, 790], ['미사', 2625, 790], ['하남풍산', 2675, 790], ['하남시청', 2720, 790],
+          ['하남검단산', 2765, 790]
+        ]
+      },
+      {
+        id: '1005_M', lineIdRef: '1005', name: '5호선(마천지선)', color: '#7C3AED', width: 5,
+        stations: [
+          ['강동', 2205, 865], ['둔촌동', 2245, 925], ['올림픽공원', 2245, 1020], ['방이', 2245, 1085],
+          ['오금', 2135, 1300], ['개롱', 2245, 1345], ['거여', 2305, 1385], ['마천', 2365, 1425]
+        ]
+      },
+      {
+        id: '1006', name: '6호선', color: '#B45309', width: 5,
+        stations: [
+          ['응암', 1155, 515], ['역촌', 1185, 495], ['불광', 1255, 540], ['독바위', 1245, 480],
+          ['연신내', 1220, 515], ['구산', 1185, 535], ['새절', 1125, 545], ['증산', 1095, 565],
+          ['디지털미디어시티', 1055, 585], ['월드컵경기장', 1055, 615], ['마포구청', 1065, 645], ['망원', 1075, 665],
+          ['합정', 1095, 675], ['상수', 1145, 705], ['광흥창', 1195, 715], ['대흥', 1250, 715],
+          ['공덕', 1305, 710], ['효창공원앞', 1320, 765], ['삼각지', 1345, 815], ['녹사평', 1395, 835],
+          ['이태원', 1445, 835], ['한강진', 1495, 835], ['버티고개', 1545, 820], ['약수', 1585, 800],
+          ['청구', 1695, 730], ['신당', 1695, 690], ['동묘앞', 1680, 595], ['창신', 1705, 545],
+          ['보문', 1735, 505], ['안암', 1775, 475], ['고려대', 1820, 445], ['월곡', 1860, 415],
+          ['상월곡', 1890, 395], ['돌곶이', 1905, 385], ['석계', 1920, 375], ['태릉입구', 2010, 375],
+          ['화랑대', 2085, 375], ['봉화산', 2160, 375], ['신내', 2235, 375]
+        ]
+      },
+      {
+        id: '1007', name: '7호선', color: '#4D7C0F', width: 6,
+        stations: [
+          ['장암', 1965, 110], ['도봉산', 1920, 110], ['수락산', 1950, 145], ['마들', 1965, 180],
+          ['노원', 1980, 215], ['중계', 1995, 255], ['하계', 2005, 295], ['공릉', 2010, 335],
+          ['태릉입구', 2010, 375], ['먹골', 2010, 425], ['중화', 2010, 475], ['상봉', 2010, 525],
+          ['면목', 2010, 575], ['사가정', 2010, 625], ['용마산', 2005, 670], ['중곡', 2000, 710],
+          ['군자', 1995, 750], ['어린이대공원', 2005, 830], ['건대입구', 2015, 915], ['자양(뚝섬유원지)', 1955, 975],
+          ['청담', 1865, 1025], ['강남구청', 1795, 1055], ['학동', 1725, 1070], ['논현', 1655, 1080],
+          ['반포', 1580, 1090], ['고속터미널', 1505, 1095], ['내방', 1405, 1095], ['이수', 1305, 1090],
+          ['남성', 1235, 1075], ['숭실대입구', 1175, 1055], ['상도', 1135, 1035], ['장승배기', 1105, 1015],
+          ['신대방삼거리', 1080, 995], ['보라매', 1060, 980], ['신풍', 1050, 975], ['대림', 1045, 970],
+          ['남구로', 1020, 1015], ['가산디지털단지', 1000, 1065], ['철산', 910, 1055], ['광명사거리', 865, 1050],
+          ['천왕', 840, 1048], ['온수', 820, 1045], ['까치울', 745, 1005], ['부천종합운동장', 685, 985],
+          ['춘의', 630, 985], ['신중동', 575, 985], ['부천시청', 520, 985], ['상동', 465, 985],
+          ['삼산체육관', 410, 985], ['굴포천', 355, 985], ['부평구청', 300, 985], ['산곡', 245, 985],
+          ['석남', 190, 985]
+        ]
+      },
+      {
+        id: '1008', name: '8호선', color: '#DB2777', width: 5,
+        stations: [
+          ['별내', 2245, 220], ['다산', 2225, 310], ['동구릉', 2205, 395], ['구리', 2185, 480],
+          ['장자호수공원', 2170, 565], ['암사역사공원', 2160, 645], ['암사', 2150, 725], ['천호', 2145, 845],
+          ['강동구청', 2105, 935], ['몽촌토성', 2030, 1055], ['잠실', 1955, 1155], ['석촌', 1965, 1215],
+          ['송파', 1985, 1260], ['가락시장', 2015, 1300], ['문정', 2015, 1355], ['장지', 2015, 1410],
+          ['복정', 2015, 1465], ['남위례', 2015, 1515], ['산성', 2015, 1565], ['남한산성입구', 2015, 1615],
+          ['단대오거리', 2015, 1665], ['신흥', 2015, 1715], ['수진', 2015, 1765], ['모란', 2015, 1815]
+        ]
+      },
+      {
+        id: '1009', name: '9호선', color: '#CA8A04', width: 5,
+        stations: [
+          ['개화', 575, 685], ['김포공항', 635, 685], ['공항시장', 675, 685], ['신방화', 715, 685],
+          ['마곡나루', 755, 685], ['양천향교', 805, 695], ['가양', 855, 705], ['증미', 900, 715],
+          ['등촌', 945, 725], ['염창', 985, 735], ['신목동', 1025, 745], ['선유도', 1045, 750],
+          ['당산', 1060, 755], ['국회의사당', 1135, 785], ['여의도', 1205, 820], ['샛강', 1235, 845],
+          ['노량진', 1260, 865], ['노들', 1280, 910], ['흑석', 1300, 955], ['동작', 1320, 1005],
+          ['구반포', 1380, 1045], ['신반포', 1440, 1075], ['고속터미널', 1505, 1095], ['사평', 1545, 1110],
+          ['신논현', 1585, 1125], ['언주', 1630, 1120], ['선정릉', 1675, 1115], ['삼성중앙', 1720, 1115],
+          ['봉은사', 1765, 1125], ['종합운동장', 1825, 1175], ['삼전', 1875, 1195], ['석촌고분', 1920, 1205],
+          ['석촌', 1965, 1215], ['송파나루', 2035, 1165], ['한성백제', 2105, 1115], ['올림픽공원', 2245, 1020],
+          ['둔촌오륜', 2315, 1020], ['중앙보훈병원', 2385, 1020]
+        ]
+      },
+      {
+        id: '1077', name: '신분당선', color: '#DC2626', width: 5,
+        stations: [
+          ['신사', 1585, 1035], ['논현', 1655, 1080], ['신논현', 1585, 1125], ['강남', 1565, 1175],
+          ['양재', 1565, 1285], ['양재시민의숲', 1565, 1355], ['청계산입구', 1565, 1425], ['판교', 1565, 1515],
+          ['정자', 1565, 1615], ['미금', 1545, 1665], ['동천', 1525, 1715], ['수지구청', 1505, 1765],
+          ['성복', 1485, 1810], ['상현', 1455, 1845], ['광교중앙', 1415, 1870], ['광교', 1365, 1885]
+        ]
+      },
+      {
+        id: '1063', name: '경의중앙선', color: '#0D9488', width: 5,
+        stations: [
+          ['문산', 550, 95], ['파주', 595, 120], ['월롱', 640, 145], ['금촌', 685, 170],
+          ['금릉', 730, 195], ['운정', 775, 220], ['야당', 820, 245], ['탄현', 865, 265],
+          ['일산', 900, 280], ['풍산', 920, 290], ['백마', 935, 295], ['곡산', 940, 298],
+          ['대곡', 945, 300], ['능곡', 965, 355], ['행신', 985, 410], ['강매', 1005, 465],
+          ['화전', 1025, 515], ['수색', 1040, 550], ['디지털미디어시티', 1055, 585], ['가좌', 1100, 605],
+          ['홍대입구', 1145, 625], ['서강대', 1200, 665], ['공덕', 1305, 710], ['효창공원앞', 1320, 765],
+          ['용산', 1320, 815], ['이촌', 1345, 910], ['서빙고', 1435, 910], ['한남', 1530, 900],
+          ['옥수', 1625, 890], ['응봉', 1710, 820], ['왕십리', 1795, 750], ['청량리', 1850, 535],
+          ['회기', 1900, 495], ['중랑', 1955, 510], ['상봉', 2010, 525], ['망우', 2070, 510],
+          ['양원', 2130, 495], ['구리', 2185, 480], ['도농', 2255, 480], ['양정', 2325, 480],
+          ['덕소', 2395, 480], ['도심', 2460, 495], ['팔당', 2525, 515], ['운길산', 2585, 535],
+          ['양수', 2645, 555], ['신원', 2690, 575], ['국수', 2725, 595], ['아신', 2750, 615],
+          ['오빈', 2765, 635], ['양평', 2775, 655], ['원덕', 2775, 685], ['용문', 2775, 715],
+          ['지평', 2775, 745]
+        ]
+      },
+      {
+        id: '1063_S', lineIdRef: '1063', name: '경의중앙선(서울역)', color: '#0D9488', width: 4,
+        stations: [
+          ['가좌', 1100, 605], ['신촌(경의중앙)', 1235, 655], ['서울', 1370, 710]
+        ]
+      },
+      {
+        id: '1065', name: '공항철도', color: '#0369A1', width: 5,
+        stations: [
+          ['인천공항2터미널', 90, 685], ['인천공항1터미널', 165, 685], ['공항화물청사', 240, 685],
+          ['운서', 315, 685], ['영종', 390, 685], ['청라국제도시', 465, 685], ['검암', 530, 685],
+          ['계양', 585, 685], ['김포공항', 635, 685], ['마곡나루', 755, 685],
+          ['디지털미디어시티', 1055, 585], ['홍대입구', 1145, 625], ['공덕', 1305, 710], ['서울', 1370, 710]
+        ]
+      },
+      {
+        id: '1075', name: '수인분당선', color: '#D97706', width: 5,
+        stations: [
+          ['청량리', 1850, 535], ['왕십리', 1795, 750], ['서울숲', 1825, 865], ['압구정로데오', 1810, 965],
+          ['강남구청', 1795, 1055], ['선정릉', 1675, 1115], ['선릉', 1695, 1175], ['한티', 1685, 1240],
+          ['도곡', 1675, 1300], ['구룡', 1745, 1335], ['개포동', 1815, 1355], ['대모산입구', 1885, 1340],
+          ['수서', 1950, 1300], ['복정', 2015, 1465], ['가천대', 2015, 1595], ['태평', 2015, 1705],
+          ['모란', 2015, 1815], ['야탑', 1925, 1815], ['이매', 1835, 1815], ['서현', 1745, 1765],
+          ['수내', 1655, 1690], ['정자', 1565, 1615], ['미금', 1545, 1665], ['오리', 1500, 1725],
+          ['죽전', 1455, 1765], ['보정', 1410, 1785], ['구성', 1365, 1785], ['신갈', 1320, 1785],
+          ['기흥', 1285, 1765], ['상갈', 1265, 1745], ['청명', 1250, 1730], ['영통', 1240, 1720],
+          ['망포', 1235, 1715], ['매탄권선', 1230, 1710], ['수원시청', 1228, 1708], ['매교', 1226, 1706],
+          ['수원', 1225, 1705], ['고색', 1110, 1725], ['오목천', 1005, 1745], ['어천', 900, 1765],
+          ['야목', 795, 1785], ['사리', 775, 1745], ['한대앞', 805, 1675], ['중앙', 755, 1705],
+          ['고잔', 705, 1725], ['초지', 655, 1745], ['안산', 605, 1765], ['신길온천', 555, 1785],
+          ['정왕', 505, 1805], ['오이도', 455, 1825], ['달월', 405, 1825], ['월곶', 355, 1825],
+          ['소래포구', 305, 1805], ['인천논현', 265, 1775], ['호구포', 235, 1735], ['남동인더스파크', 210, 1685],
+          ['원인재', 190, 1625], ['연수', 175, 1555], ['송도', 160, 1485], ['인하대', 145, 1415],
+          ['숭의', 130, 1355], ['신포', 115, 1305], ['인천', 100, 1260]
+        ]
+      }
+    ];
+
+    let mapState = {
+      scale: 1,
+      tx: 0,
+      ty: 0,
+      isDragging: false,
+      dragStartX: 0,
+      dragStartY: 0,
+      filterLine: 'all',
+      searchQuery: '',
+      stationRegistry: new Map()
+    };
+
+    function buildStationRegistry() {
+      const reg = new Map();
+      SUBWAY_MAP_LINES.forEach(line => {
+        const realLineId = line.lineIdRef || line.id;
+        line.stations.forEach(([name, x, y]) => {
+          if (!reg.has(name)) {
+            reg.set(name, { name, x, y, lines: new Set([realLineId]) });
+          } else {
+            reg.get(name).lines.add(realLineId);
+          }
+        });
+      });
+      mapState.stationRegistry = reg;
+    }
+
+    function openSubwayMapModal() {
+      if (mapState.stationRegistry.size === 0) buildStationRegistry();
+      mapState.filterLine = 'all';
+      mapState.searchQuery = '';
+      const searchInput = document.getElementById('mapSearchInput');
+      if (searchInput) searchInput.value = '';
+      document.getElementById('transferLinePicker').classList.add('hidden');
+      document.getElementById('subwayMapModal').classList.remove('hidden');
+      renderMapLineFilterBar();
+      renderInteractiveSubwayMap();
+
+      const curStation = (appState.subway.stationName || '중동').replace(/역$/, '');
+      if (mapState.stationRegistry.has(curStation)) {
+        focusStationOnMap(curStation, 1.5);
+      } else {
+        resetSubwayMapView();
+      }
+    }
+
+    function closeSubwayMapModal() {
+      document.getElementById('subwayMapModal').classList.add('hidden');
+    }
+
+    function renderMapLineFilterBar() {
+      const bar = document.getElementById('mapLineFilterBar');
+      if (!bar) return;
+      const filterItems = [
+        { id: 'all', label: '전체 노선', color: '#475569' },
+        { id: '1001', label: '1호선', color: '#2563EB' },
+        { id: '1002', label: '2호선', color: '#16A34A' },
+        { id: '1003', label: '3호선', color: '#EA580C' },
+        { id: '1004', label: '4호선', color: '#0284C7' },
+        { id: '1005', label: '5호선', color: '#7C3AED' },
+        { id: '1006', label: '6호선', color: '#B45309' },
+        { id: '1007', label: '7호선', color: '#4D7C0F' },
+        { id: '1008', label: '8호선', color: '#DB2777' },
+        { id: '1009', label: '9호선', color: '#CA8A04' },
+        { id: '1077', label: '신분당선', color: '#DC2626' },
+        { id: '1063', label: '경의중앙선', color: '#0D9488' },
+        { id: '1065', label: '공항철도', color: '#0369A1' },
+        { id: '1075', label: '수인분당선', color: '#D97706' }
+      ];
+
+      bar.innerHTML = filterItems.map(item => {
+        const isActive = mapState.filterLine === item.id;
+        return `<button onclick="setSubwayMapLineFilter('${item.id}')" style="background-color:${isActive ? item.color : 'rgba(255,255,255,0.08)'}; border-color:${isActive ? '#FFFFFF' : 'rgba(255,255,255,0.18)'};" class="px-3 py-1.5 rounded-full text-xs font-extrabold border text-white shrink-0 transition cursor-pointer ${isActive ? 'scale-105 shadow-md' : 'opacity-80 hover:opacity-100'}">
+          ${item.label}
+        </button>`;
+      }).join('');
+    }
+
+    function setSubwayMapLineFilter(lineId) {
+      mapState.filterLine = lineId;
+      renderMapLineFilterBar();
+      renderInteractiveSubwayMap();
+    }
+
+    function renderInteractiveSubwayMap() {
+      const linesLayer = document.getElementById('mapLinesLayer');
+      const stationsLayer = document.getElementById('mapStationsLayer');
+      if (!linesLayer || !stationsLayer) return;
+
+      const filterLine = mapState.filterLine;
+      const query = mapState.searchQuery.trim();
+      const curSelectedStation = (appState.subway.stationName || '중동').replace(/역$/, '');
+
+      linesLayer.innerHTML = SUBWAY_MAP_LINES.map(line => {
+        const realId = line.lineIdRef || line.id;
+        const dimmed = filterLine !== 'all' && filterLine !== realId;
+        const pts = line.stations.map(s => `${s[1]},${s[2]}`).join(' ');
+        const tag = line.closed ? 'polygon' : 'polyline';
+        return `<${tag} points="${pts}" fill="none" stroke="${line.color}" stroke-width="${dimmed ? line.width * 0.7 : line.width}" stroke-linejoin="round" stroke-linecap="round" opacity="${dimmed ? '0.15' : '0.92'}" />`;
+      }).join('');
+
+      let stationsHtml = '';
+      let idx = 0;
+      mapState.stationRegistry.forEach(st => {
+        const linesArr = Array.from(st.lines);
+        const isTransfer = linesArr.length > 1;
+        const matchesLine = filterLine === 'all' || linesArr.includes(filterLine);
+        const matchesSearch = query.length > 0 && st.name.includes(query);
+        const isCurrentSelected = st.name === curSelectedStation;
+
+        const opacity = !matchesLine && !matchesSearch ? 0.14 : 1;
+        const primaryLineId = (filterLine !== 'all' && linesArr.includes(filterLine)) ? filterLine : linesArr[0];
+        const primaryColor = (LINE_META[primaryLineId] && LINE_META[primaryLineId].color) || '#3B82F6';
+
+        const r = isCurrentSelected || matchesSearch ? 9.5 : (isTransfer ? 6.8 : 4.6);
+        const strokeColor = isCurrentSelected ? '#FACC15' : (isTransfer ? '#FFFFFF' : primaryColor);
+        const fillColor = isCurrentSelected ? '#EF4444' : (isTransfer ? '#181715' : '#FFFFFF');
+        const labelColor = isCurrentSelected ? '#FDE047' : (matchesSearch ? '#38BDF8' : 'rgba(255,255,255,0.92)');
+        const fontSize = isCurrentSelected || matchesSearch ? 14.5 : (isTransfer ? 12 : 9.8);
+        const fontWeight = isCurrentSelected || matchesSearch || isTransfer ? 800 : 600;
+
+        // 촘촘한 일반역 라벨 겹침 방지를 위해 위/아래 교차 배치
+        const placeBelow = !isTransfer && !isCurrentSelected && !matchesSearch && (idx % 2 === 1);
+        const labelY = placeBelow ? st.y + r + 12 : st.y - (r + 5);
+        idx++;
+
+        stationsHtml += `
+          <g class="subway-station-node" opacity="${opacity}" onclick="handleMapStationClick('${st.name}')">
+            ${(isCurrentSelected || matchesSearch) ? `<circle cx="${st.x}" cy="${st.y}" r="18" fill="none" stroke="${isCurrentSelected ? '#FACC15' : '#38BDF8'}" stroke-width="2.5" opacity="0.9" />` : ''}
+            <circle class="station-dot" cx="${st.x}" cy="${st.y}" r="${r}" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${isTransfer ? 3 : 2.3}" />
+            <text class="station-label" x="${st.x}" y="${labelY}" text-anchor="middle" fill="${labelColor}" font-size="${fontSize}" font-weight="${fontWeight}" style="paint-order: stroke; stroke: #141312; stroke-width: 3.5px; stroke-linejoin: round;">
+              ${st.name}
+            </text>
+          </g>
+        `;
+      });
+
+      stationsLayer.innerHTML = stationsHtml;
+    }
+
+    function applySubwayMapTransform() {
+      const g = document.getElementById('mapTransformGroup');
+      if (!g) return;
+      g.setAttribute('transform', `translate(${mapState.tx}, ${mapState.ty}) scale(${mapState.scale})`);
+    }
+
+    function zoomSubwayMap(factor) {
+      const newScale = Math.min(4.2, Math.max(0.75, mapState.scale * factor));
+      const cx = 1400;
+      const cy = 950;
+      mapState.tx = cx - (cx - mapState.tx) * (newScale / mapState.scale);
+      mapState.ty = cy - (cy - mapState.ty) * (newScale / mapState.scale);
+      mapState.scale = newScale;
+      applySubwayMapTransform();
+    }
+
+    function resetSubwayMapView() {
+      mapState.scale = 1;
+      mapState.tx = 0;
+      mapState.ty = 0;
+      applySubwayMapTransform();
+    }
+
+    function focusStationOnMap(stationName, targetScale = 1.75) {
+      const st = mapState.stationRegistry.get(stationName);
+      if (!st) return;
+      mapState.scale = targetScale;
+      mapState.tx = 1400 - st.x * targetScale;
+      mapState.ty = 950 - st.y * targetScale;
+      applySubwayMapTransform();
+    }
+
+    function resetSubwayMapView() {
+      mapState.scale = 1;
+      mapState.tx = 0;
+      mapState.ty = 0;
+      applySubwayMapTransform();
+    }
+
+    function focusStationOnMap(stationName, targetScale = 1.6) {
+      const st = mapState.stationRegistry.get(stationName);
+      if (!st) return;
+      mapState.scale = targetScale;
+      mapState.tx = 900 - st.x * targetScale;
+      mapState.ty = 575 - st.y * targetScale;
+      applySubwayMapTransform();
+    }
+
+    function searchStationOnMap(val) {
+      mapState.searchQuery = val.trim().replace(/역$/, '');
+      renderInteractiveSubwayMap();
+      if (mapState.searchQuery.length >= 1) {
+        for (const [name] of mapState.stationRegistry) {
+          if (name.includes(mapState.searchQuery)) {
+            focusStationOnMap(name, 1.55);
+            break;
+          }
+        }
+      }
+    }
+
+    function selectFirstMatchedStation() {
+      const q = mapState.searchQuery.trim().replace(/역$/, '');
+      if (!q) return;
+      if (mapState.stationRegistry.has(q)) {
+        handleMapStationClick(q);
+        return;
+      }
+      for (const [name] of mapState.stationRegistry) {
+        if (name.includes(q)) {
+          handleMapStationClick(name);
+          return;
+        }
+      }
+    }
+
+    function handleMapStationClick(stationName) {
+      const st = mapState.stationRegistry.get(stationName);
+      if (!st) return;
+      const linesArr = Array.from(st.lines);
+
+      // 노선 필터가 특정 호선으로 켜져 있고 그 역이 해당 호선을 포함하면 즉시 선택
+      if (mapState.filterLine !== 'all' && linesArr.includes(mapState.filterLine)) {
+        applySelectedStationFromMap(stationName, mapState.filterLine);
+        return;
+      }
+
+      // 단일 노선역이면 즉시 적용
+      if (linesArr.length === 1) {
+        applySelectedStationFromMap(stationName, linesArr[0]);
+        return;
+      }
+
+      // 환승역이면 하단 팝오버에서 원하는 호선 선택
+      const picker = document.getElementById('transferLinePicker');
+      document.getElementById('transferPickerTitle').textContent = `${stationName}역 (환승역)`;
+      const btnsEl = document.getElementById('transferPickerButtons');
+      btnsEl.innerHTML = linesArr.map(lId => {
+        const meta = LINE_META[lId] || { name: lId, color: '#3B82F6' };
+        return `<button onclick="applySelectedStationFromMap('${stationName}', '${lId}')" style="background-color:${meta.color};" class="px-4 py-2 rounded-xl border border-white/60 text-white text-sm font-black shadow-md hover:brightness-110 cursor-pointer">
+          ${meta.name} 선택
+        </button>`;
+      }).join('') + `<button onclick="applySelectedStationFromMap('${stationName}', 'all')" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/30 text-white text-xs font-extrabold cursor-pointer">전체 호선 보기</button>`;
+
+      picker.classList.remove('hidden');
+    }
+
+    function applySelectedStationFromMap(stationName, lineId) {
+      appState.subway.stationName = stationName;
+      appState.subway.lineId = lineId || '1001';
+      persistState();
+      liveApiState = {
+        connected: false,
+        fetchedAt: 0,
+        up: [],
+        down: [],
+        statusNote: `${stationName}역 실시간 조회 중...`
+      };
+      closeSubwayMapModal();
+      renderSubwayWidget(new Date());
+      fetchSeoulSubwayAPI(true);
+    }
+
+    function toggleSubwayPrimaryDirection() {
+      const curDir = appState.subway.primaryDir || 'up';
+      setSubwayPrimaryDirection(curDir === 'up' ? 'down' : 'up');
+    }
+
+    function setSubwayPrimaryDirection(dir) {
+      appState.subway.primaryDir = dir === 'down' ? 'down' : 'up';
+      persistState();
+      renderSubwayWidget(new Date());
+      const isCircle = appState.subway.lineId === '1002';
+      const dirLabel = appState.subway.primaryDir === 'up'
+        ? (isCircle ? '내선순환' : '상행선')
+        : (isCircle ? '외선순환' : '하행선');
+      showToast(`🚇 주방향을 [${dirLabel}] 기준으로 변경했습니다.`);
+    }
+
+    function initSubwayMapPanZoomEvents() {
+      const vp = document.getElementById('subwayMapViewport');
+      if (!vp) return;
+
+      vp.addEventListener('mousedown', (e) => {
+        if (e.target.closest('.subway-station-node')) return;
+        mapState.isDragging = true;
+        mapState.dragStartX = e.clientX - mapState.tx;
+        mapState.dragStartY = e.clientY - mapState.ty;
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!mapState.isDragging) return;
+        mapState.tx = e.clientX - mapState.dragStartX;
+        mapState.ty = e.clientY - mapState.dragStartY;
+        applySubwayMapTransform();
+      });
+
+      window.addEventListener('mouseup', () => {
+        mapState.isDragging = false;
+      });
+
+      vp.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.15 : 0.87;
+        zoomSubwayMap(factor);
+      }, { passive: false });
+    }
+
+    /*************************************************************************
      * 1. 둥근 모서리 7-세그먼트 SVG LED 렌더러
      *************************************************************************/
     const SEG_MAP = {
@@ -798,7 +1466,7 @@
       'M': [1,1,1,0,1,1,0],
       'T': [0,0,0,1,1,1,1],
       'U': [0,1,1,1,1,1,0],
-      'W': [0,1,1,1,1,1,0],
+      'W': [0,1,0,1,0,1,0],
       'E': [1,0,0,1,1,1,1],
       'H': [0,1,1,0,1,1,1],
       'F': [1,0,0,0,1,1,1],
@@ -806,10 +1474,16 @@
       'I': [0,1,1,0,0,0,0],
       'A': [1,1,1,0,1,1,1],
       'N': [0,0,1,0,1,0,1],
+      'D': [0,1,1,1,1,0,1],
       'O': [1,1,1,1,1,1,0]
     };
 
     function render7SegChar(ch, w, h, stroke) {
+      if (ch.toUpperCase() === 'W') {
+        return `<svg width="${Math.round(w * 1.15)}" height="${h}" viewBox="0 0 42 64" class="shrink-0">
+          <polyline points="4,6 11,58 21,28 31,58 38,6" fill="none" stroke="#FFFFFF" stroke-width="${stroke}" stroke-linecap="round" stroke-linejoin="round" style="filter: drop-shadow(0 0 5px rgba(255,255,255,0.85));"/>
+        </svg>`;
+      }
       if (ch === ':') {
         const r = Math.max(2.2, stroke * 0.65);
         return `<svg width="${Math.round(w * 0.42)}" height="${h}" viewBox="0 0 16 60" class="shrink-0">
@@ -934,11 +1608,19 @@
         morningRain: 0,
         umbrellaNeeded: false,
         isLive: false,
-        outfitGuide: '하루 중 비 예보 없음 · 두꺼운 겉옷 착용 권장'
+        outfitGuide: '하루 중 비 예보 없음 · 두꺼운 겉옷 착용 권장',
+        weekly: [
+          { dayLabel: '오늘', icon: '☀️', min: -3, max: 6, rain: 0 },
+          { dayLabel: '목', icon: '⛅', min: -2, max: 7, rain: 10 },
+          { dayLabel: '금', icon: '☀️', min: -4, max: 5, rain: 0 },
+          { dayLabel: '토', icon: '☁️', min: -1, max: 8, rain: 20 },
+          { dayLabel: '일', icon: '🌧️', min: 1, max: 7, rain: 70 }
+        ]
       },
       subway: {
         stationName: '중동',
         lineId: '1001',
+        primaryDir: 'up',
         mode: 'api',
         offsetMinutes: 0,
         workerUrl: DEFAULT_WORKER_URL,
@@ -995,8 +1677,6 @@
         const mergedSubway = { ...DEFAULT_STATE.subway, ...(parsed.subway || {}) };
         if (!mergedSubway.apiKey) mergedSubway.apiKey = DEFAULT_SEOUL_SUBWAY_KEY;
         if (!mergedSubway.workerUrl) mergedSubway.workerUrl = DEFAULT_WORKER_URL;
-        if (!mergedSubway.stationName) mergedSubway.stationName = '중동';
-        if (!mergedSubway.lineId) mergedSubway.lineId = '1001';
         return {
           ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
           ...parsed,
@@ -1009,6 +1689,48 @@
       } catch (e) {
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
+    }
+
+    // 새로고침(F5) 후에도 동일 열차의 카운트다운 경과 시간을 유지하기 위한 추적 캐시
+    const TRAIN_TRACK_KEY = 'morning_briefing_train_tracker_v1';
+    let trainTrackCache = loadTrainTrackCache();
+
+    function loadTrainTrackCache() {
+      try {
+        return JSON.parse(localStorage.getItem(TRAIN_TRACK_KEY) || '{}');
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveTrainTrackCache() {
+      try {
+        localStorage.setItem(TRAIN_TRACK_KEY, JSON.stringify(trainTrackCache));
+      } catch (e) {}
+    }
+
+    function syncTrainTrackingTimestamps(arrivalList, stationName) {
+      if (!Array.isArray(arrivalList)) return;
+      const now = Date.now();
+      const nextCache = {};
+
+      arrivalList.forEach(item => {
+        const trainNo = String(item.btrainNo || item.bstatnNm || 'unknown');
+        const msg2 = String(item.arvlMsg2 || '').trim();
+        const rawBarvl = Number(item.barvlDt || 0);
+        const signature = `${stationName}|${trainNo}|${msg2}|${rawBarvl}`;
+
+        // 기존에 이미 추적 중이던 동일 열차·동일 위치 상태라면 최초 감지 시각을 유지
+        if (trainTrackCache[signature] && (now - trainTrackCache[signature]) < 15 * 60 * 1000) {
+          nextCache[signature] = trainTrackCache[signature];
+        } else {
+          nextCache[signature] = now;
+        }
+        item._firstSeenAt = nextCache[signature];
+      });
+
+      trainTrackCache = nextCache;
+      saveTrainTrackCache();
     }
 
     function persistState() {
@@ -1058,8 +1780,13 @@
       appState.subway.stationName = station;
       appState.subway.lineId = lineId || '1001';
       persistState();
-      liveApiState.connected = false;
-      liveApiState.statusNote = `${station}역 실시간 조회 중...`;
+      liveApiState = {
+        connected: false,
+        fetchedAt: 0,
+        up: [],
+        down: [],
+        statusNote: `${station}역 실시간 조회 중...`
+      };
       renderStationQuickDropdown();
       renderSubwayWidget(new Date());
       fetchSeoulSubwayAPI(true);
@@ -1076,7 +1803,7 @@
      *************************************************************************/
     async function fetchLiveWeather(isManual = false) {
       try {
-        const url = 'https://api.open-meteo.com/v1/forecast?latitude=37.4865&longitude=126.7831&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&hourly=precipitation_probability,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=37.4865&longitude=126.7831&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&hourly=precipitation_probability,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=5';
         const res = await fetch(url);
         if (!res.ok) throw new Error('Weather API failed');
         const data = await res.json();
@@ -1139,6 +1866,31 @@
         appState.weather.morningRain = maxRainProb;
         appState.weather.umbrellaNeeded = hasRainForecast;
         appState.weather.isLive = true;
+
+        // 5일 주간 예보 파싱
+        if (daily && Array.isArray(daily.time)) {
+          const koDays = ['일', '월', '화', '수', '목', '금', '토'];
+          const codeToIcon = (c) => {
+            if ([51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(c)) return '🌧️';
+            if ([71,73,75,77,85,86].includes(c)) return '❄️';
+            if ([2,3,45,48].includes(c)) return '☁️';
+            if (c === 1) return '⛅';
+            return '☀️';
+          };
+
+          appState.weather.weekly = daily.time.slice(0, 5).map((dateStr, idx) => {
+            const dObj = new Date(`${dateStr}T00:00:00+09:00`);
+            const label = idx === 0 ? '오늘' : koDays[dObj.getDay()];
+            const wCode = Array.isArray(daily.weather_code) ? daily.weather_code[idx] : 0;
+            return {
+              dayLabel: label,
+              icon: codeToIcon(wCode),
+              min: Math.round(daily.temperature_2m_min[idx]),
+              max: Math.round(daily.temperature_2m_max[idx]),
+              rain: Math.round((daily.precipitation_probability_max && daily.precipitation_probability_max[idx]) || 0)
+            };
+          });
+        }
 
         if (hasRainForecast) {
           appState.weather.outfitGuide = `오늘 비·눈 예보(최대 ${maxRainProb}%)가 있습니다 · 외출 시 우산을 꼭 챙기세요!`;
@@ -1504,6 +2256,10 @@
       const msg2 = String(item.arvlMsg2 || '').trim();
       const msg3 = String(item.arvlMsg3 || '').trim();
       const rawBarvl = Number(item.barvlDt || 0);
+      // 새로고침 후에도 최초 수신 시각(_firstSeenAt) 기준으로 실제 경과 초를 계산
+      const effectiveElapsed = item._firstSeenAt
+        ? Math.max(elapsedSinceFetch, Math.floor((Date.now() - item._firstSeenAt) / 1000))
+        : elapsedSinceFetch;
 
       // 1) 당역 진입(0), 당역 도착(1), 당역 출발(2) 또는 명시적 곧 도착 메시지
       const isImmediate =
@@ -1525,7 +2281,7 @@
 
       // 2) barvlDt(초)가 유효하게 내려오는 노선(서울교통공사 2~8호선 등)
       if (rawBarvl > 0) {
-        const remainSec = Math.max(0, rawBarvl - elapsedSinceFetch - (offsetMinutes * 60));
+        const remainSec = Math.max(0, rawBarvl - effectiveElapsed - (offsetMinutes * 60));
         if (remainSec <= 25) {
           return {
             isArriving: true,
@@ -1561,7 +2317,7 @@
         estimatedSec = 180;
       }
 
-      const remainSec = Math.max(0, estimatedSec - elapsedSinceFetch - (offsetMinutes * 60));
+      const remainSec = Math.max(0, estimatedSec - effectiveElapsed - (offsetMinutes * 60));
       if (remainSec <= 20) {
         return {
           isArriving: true,
@@ -1607,6 +2363,8 @@
       const rawTargetUrl = `http://swopenapi.seoul.go.kr/api/subway/${encodeURIComponent(apiKey)}/json/realtimeStationArrival/0/25/${encodeURIComponent(stationRaw)}`;
       const workerUrlWithParams = `${workerBase}?station=${encodeURIComponent(stationRaw)}&key=${encodeURIComponent(apiKey)}`;
 
+      // Worker가 ?station= 파라미터를 지원하지 않고 중동역 고정 응답을 반환하는 경우를 대비해
+      // 선택 역이 '중동'이 아닐 때는 다중 CORS 프록시도 함께 후보에 포함
       const candidateUrls = window.location.protocol === 'https:'
         ? [
             workerUrlWithParams,
@@ -1635,14 +2393,33 @@
             return;
           }
 
-          if (data && Array.isArray(data.realtimeArrivalList)) {
+          if (data && Array.isArray(data.realtimeArrivalList) && data.realtimeArrivalList.length > 0) {
+            // Worker가 구버전 고정 코드라 다른 역을 요청했는데도 엉뚱한 역 데이터만 내려오는지 검증
+            const hasMatchingStation = data.realtimeArrivalList.some(item =>
+              String(item.statnNm || '').replace(/역$/, '') === stationRaw
+            );
+            if (!hasMatchingStation && reqUrl === workerUrlWithParams && stationRaw !== '중동') {
+              // 다음 프록시 URL로 재시도
+              continue;
+            }
+
             let filteredList = data.realtimeArrivalList;
             if (selectedLineId !== 'all') {
               const lineMatched = filteredList.filter(item => String(item.subwayId) === String(selectedLineId));
-              if (lineMatched.length > 0) filteredList = lineMatched;
+              if (lineMatched.length > 0) {
+                filteredList = lineMatched;
+              } else {
+                // 해당 역에 실제로 존재하는 대표 호선으로 자동 보정
+                const detectedLineId = String(filteredList[0].subwayId || '');
+                if (LINE_META[detectedLineId]) {
+                  appState.subway.lineId = detectedLineId;
+                  persistState();
+                }
+              }
             }
 
-            // 도착 예정 초(barvlDt) 또는 파싱된 잔여 시간 순으로 정렬
+            syncTrainTrackingTimestamps(filteredList, stationRaw);
+
             const sortFn = (a, b) => {
               const estA = parseTrainArrivalEstimate(a, 0, 0).remainSec;
               const estB = parseTrainArrivalEstimate(b, 0, 0).remainSec;
@@ -1659,6 +2436,7 @@
             if (up.length > 0 || down.length > 0) {
               liveApiState = {
                 connected: true,
+                stationName: stationRaw,
                 fetchedAt: Date.now(),
                 up,
                 down,
@@ -1672,8 +2450,14 @@
         } catch (err) {}
       }
 
-      liveApiState.connected = false;
-      liveApiState.statusNote = '시간표 백업 엔진 가동중';
+      liveApiState = {
+        connected: false,
+        stationName: stationRaw,
+        fetchedAt: 0,
+        up: [],
+        down: [],
+        statusNote: '시간표 백업 엔진 가동중'
+      };
       renderSubwayWidget(new Date());
       if (isManual) showToast(`${stationRaw}역 실시간 응답이 지연되어 시간표 백업 모드로 표시합니다.`);
     }
@@ -1754,32 +2538,76 @@
       const stationName = (appState.subway.stationName || '중동').trim().replace(/역$/, '');
       const lineId = appState.subway.lineId || '1001';
       const lineMeta = LINE_META[lineId] || LINE_META['all'];
+      const primaryDir = appState.subway.primaryDir || 'up';
+      const isUpPrimary = primaryDir === 'up';
 
-      // 호선 배지 및 라벨 동적 업데이트
+      // 역 타이틀 및 호선 배지 동적 업데이트
+      const titleEl = document.getElementById('subwayStationTitle');
+      if (titleEl) titleEl.textContent = `${stationName}역 실시간 열차`;
+
       const lineBadgeEl = document.getElementById('subwayLineBadge');
       lineBadgeEl.textContent = lineMeta.badge;
       lineBadgeEl.style.backgroundColor = lineMeta.color;
 
       document.getElementById('subwayLineLabel').textContent = `${lineMeta.name} · ${isWeekend ? '주말·공휴일' : '평일 운행'}`;
-      document.getElementById('upboundBadgeTag').style.backgroundColor = lineMeta.color;
-      document.getElementById('upboundBadgeTag').textContent = lineId === '1002' ? '내선 주방향' : '상행선 주방향';
-      document.getElementById('upboundDirectionDesc').textContent = lineMeta.upLabel;
-      document.getElementById('nextUpLabel').textContent = lineId === '1002' ? '다음 내선' : '다음 상행';
-      document.getElementById('downboundBadgeTag').textContent = lineId === '1002' ? '외선' : '하행';
-      document.getElementById('downboundDirectionDesc').textContent = lineMeta.downLabel;
+
+      const dirToggleBtn = document.getElementById('directionToggleBtn');
+      if (dirToggleBtn) dirToggleBtn.style.backgroundColor = lineMeta.color;
+
+      const isCircle = lineId === '1002';
+      const btnUp = document.getElementById('dirBtnUp');
+      const btnDown = document.getElementById('dirBtnDown');
+      if (btnUp && btnDown) {
+        btnUp.textContent = isCircle ? '내선' : '상행';
+        btnDown.textContent = isCircle ? '외선' : '하행';
+        if (isUpPrimary) {
+          btnUp.style.backgroundColor = lineMeta.color;
+          btnUp.className = 'px-3.5 py-1 rounded-lg text-xs font-black transition cursor-pointer text-white shadow-sm';
+          btnDown.style.backgroundColor = 'transparent';
+          btnDown.className = 'px-3.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer text-white/65 hover:text-white';
+        } else {
+          btnDown.style.backgroundColor = lineMeta.color;
+          btnDown.className = 'px-3.5 py-1 rounded-lg text-xs font-black transition cursor-pointer text-white shadow-sm';
+          btnUp.style.backgroundColor = 'transparent';
+          btnUp.className = 'px-3.5 py-1 rounded-lg text-xs font-extrabold transition cursor-pointer text-white/65 hover:text-white';
+        }
+      }
+
+      const primaryDescText = isUpPrimary ? lineMeta.upLabel : lineMeta.downLabel;
+      const nextPrimaryLabel = isUpPrimary
+        ? (isCircle ? '다음 내선' : '다음 상행')
+        : (isCircle ? '다음 외선' : '다음 하행');
+
+      const secondaryTagText = isUpPrimary
+        ? (isCircle ? '외선' : '하행')
+        : (isCircle ? '내선' : '상행');
+      const secondaryDescText = isUpPrimary ? lineMeta.downLabel : lineMeta.upLabel;
+
+      document.getElementById('upboundDirectionDesc').textContent = primaryDescText;
+      document.getElementById('nextUpLabel').textContent = nextPrimaryLabel;
+      document.getElementById('downboundBadgeTag').textContent = secondaryTagText;
+      document.getElementById('downboundDirectionDesc').textContent = secondaryDescText;
 
       const modeBadge = document.getElementById('subwayModeBadge');
       const subStatusEl = document.getElementById('subwaySubStatus');
       const offset = Number(appState.subway.offsetMinutes) || 0;
 
-      // 1) 실시간 API 데이터가 수신된 경우 우선 렌더링
-      if (appState.subway.mode === 'api' && liveApiState.connected && liveApiState.up.length > 0) {
+      const primaryLiveList = isUpPrimary ? liveApiState.up : liveApiState.down;
+      const secondaryLiveList = isUpPrimary ? liveApiState.down : liveApiState.up;
+
+      // 1) 선택된 역의 실시간 API 데이터가 수신된 경우 우선 렌더링
+      if (
+        appState.subway.mode === 'api' &&
+        liveApiState.connected &&
+        liveApiState.stationName === stationName &&
+        primaryLiveList.length > 0
+      ) {
         const elapsedSinceFetch = Math.floor((Date.now() - liveApiState.fetchedAt) / 1000);
         modeBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>실시간 API 연동중`;
         subStatusEl.textContent = `${stationName}역 실시간 수신 (${elapsedSinceFetch}초 전 갱신)`;
 
         const upContainer = document.getElementById('upboundContainer');
-        upContainer.innerHTML = liveApiState.up.slice(0, 2).map((item, index) => {
+        upContainer.innerHTML = primaryLiveList.slice(0, 2).map((item, index) => {
           const parsed = parseTrainArrivalEstimate(item, elapsedSinceFetch, offset);
           const mins = Math.floor(parsed.remainSec / 60);
           const secs = parsed.remainSec % 60;
@@ -1821,12 +2649,12 @@
         }).join('');
 
         const nextListEl = document.getElementById('upboundNextList');
-        const following = liveApiState.up.slice(2, 4);
+        const following = primaryLiveList.slice(2, 4);
         if (following.length > 0) {
           nextListEl.innerHTML = following.map(item => {
             const parsed = parseTrainArrivalEstimate(item, elapsedSinceFetch, offset);
             const m = Math.max(1, Math.floor(parsed.remainSec / 60));
-            const dName = (item.bstatnNm || '상행').replace(/행$/, '');
+            const dName = (item.bstatnNm || '방면').replace(/행$/, '');
             const timeLabel = parsed.isArriving ? parsed.label : `${m}분 후`;
             return `<span class="inline-flex items-center gap-2 bg-white/12 px-3 py-1.5 rounded-xl border border-white/25">
               <span class="text-white">${dName}</span>
@@ -1839,8 +2667,8 @@
         }
 
         const downEl = document.getElementById('downboundSummary');
-        if (liveApiState.down.length > 0) {
-          downEl.textContent = liveApiState.down.slice(0, 2).map(item => {
+        if (secondaryLiveList.length > 0) {
+          downEl.textContent = secondaryLiveList.slice(0, 2).map(item => {
             const parsed = parseTrainArrivalEstimate(item, elapsedSinceFetch, offset);
             if (parsed.isArriving) return parsed.label;
             return `${Math.max(1, Math.floor(parsed.remainSec / 60))}분 후`;
@@ -1857,8 +2685,10 @@
 
       const currentSecondsOfDay = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() - (offset * 60);
       const { upbound, downbound } = generateStationBackupTimetable(isWeekend, lineId);
+      const primaryTimetable = isUpPrimary ? upbound : downbound;
+      const secondaryTimetable = isUpPrimary ? downbound : upbound;
 
-      let upcomingUp = upbound
+      let upcomingPrimary = primaryTimetable
         .map(t => {
           const arrivalSec = t.totalMinutes * 60;
           const diffSec = arrivalSec - currentSecondsOfDay;
@@ -1867,8 +2697,8 @@
         .filter(t => t.diffSec >= -15)
         .slice(0, 4);
 
-      if (upcomingUp.length === 0) {
-        upcomingUp = upbound.slice(0, 4).map(t => ({
+      if (upcomingPrimary.length === 0) {
+        upcomingPrimary = primaryTimetable.slice(0, 4).map(t => ({
           ...t,
           diffSec: (24 * 3600 - currentSecondsOfDay) + t.totalMinutes * 60,
           timeStr: formatTimeHHMM(t.totalMinutes)
@@ -1876,7 +2706,7 @@
       }
 
       const upContainer = document.getElementById('upboundContainer');
-      upContainer.innerHTML = upcomingUp.slice(0, 2).map((train, index) => {
+      upContainer.innerHTML = upcomingPrimary.slice(0, 2).map((train, index) => {
         const remainSec = Math.max(0, train.diffSec);
         const mins = Math.floor(remainSec / 60);
         const secs = remainSec % 60;
@@ -1920,7 +2750,7 @@
       }).join('');
 
       const nextListEl = document.getElementById('upboundNextList');
-      const following = upcomingUp.slice(2, 4);
+      const following = upcomingPrimary.slice(2, 4);
       if (following.length > 0) {
         nextListEl.innerHTML = following.map(t => {
           const m = Math.max(1, Math.floor(t.diffSec / 60));
@@ -1934,14 +2764,14 @@
         nextListEl.innerHTML = `<span class="glass-text-soft">막차 운행 종료 · 첫차 05:14 예정</span>`;
       }
 
-      const upcomingDown = downbound
+      const upcomingSecondary = secondaryTimetable
         .map(t => ({ ...t, diffSec: t.totalMinutes * 60 - currentSecondsOfDay }))
         .filter(t => t.diffSec >= 0)
         .slice(0, 2);
 
       const downEl = document.getElementById('downboundSummary');
-      if (upcomingDown.length > 0) {
-        downEl.textContent = upcomingDown.map(t => `${Math.max(1, Math.floor(t.diffSec / 60))}분 후`).join(' · ');
+      if (upcomingSecondary.length > 0) {
+        downEl.textContent = upcomingSecondary.map(t => `${Math.max(1, Math.floor(t.diffSec / 60))}분 후`).join(' · ');
       } else {
         downEl.textContent = '운행 종료';
       }
@@ -1998,10 +2828,28 @@
       }
 
       const tempStr = `${w.temp}°C`;
-      document.getElementById('tempLedBox').innerHTML = render7SegString(tempStr, 26, 48, 3.6, 3);
+      document.getElementById('tempLedBox').innerHTML = render7SegString(tempStr, 24, 44, 3.4, 3);
 
       const humStr = `${w.humidity ?? 45}%`;
-      document.getElementById('humidityLedBox').innerHTML = render7SegString(humStr, 26, 48, 3.6, 3);
+      document.getElementById('humidityLedBox').innerHTML = render7SegString(humStr, 24, 44, 3.4, 3);
+
+      // 이번 주 날씨 (세로 5일 예보) 렌더링
+      const weeklyEl = document.getElementById('weeklyWeatherList');
+      if (weeklyEl) {
+        const weeklyData = Array.isArray(w.weekly) && w.weekly.length ? w.weekly : DEFAULT_STATE.weather.weekly;
+        weeklyEl.innerHTML = weeklyData.slice(0, 5).map((item, idx) => {
+          const isToday = idx === 0;
+          return `
+            <div class="flex items-center justify-between text-xs px-1.5 py-0.5 rounded-lg ${isToday ? 'bg-white/14 font-black text-white' : 'text-white/85 font-bold'}">
+              <span class="w-7 shrink-0 ${isToday ? 'text-amber-200' : 'text-white/80'}">${item.dayLabel}</span>
+              <span class="text-sm leading-none">${item.icon}</span>
+              <span class="font-mono text-[11px] tracking-tight">
+                <span class="text-sky-200">${item.min}°</span><span class="text-white/40 mx-0.5">/</span><span class="text-amber-200">${item.max}°</span>
+              </span>
+            </div>
+          `;
+        }).join('');
+      }
     }
 
     function renderNewsWidget() {
@@ -2115,7 +2963,6 @@
 
     function renderAll() {
       const now = new Date();
-      renderStationQuickDropdown();
       renderWeatherWidget();
       renderSubwayWidget(now);
       renderNewsWidget();
@@ -2309,6 +3156,8 @@
       scaleTvStage();
       initWeatherBoxCanvas();
       drawWeatherBoxLoop();
+      buildStationRegistry();
+      initSubwayMapPanZoomEvents();
       renderAll();
       updateClockAndLoop();
       fetchLiveWeather(false);
