@@ -1365,17 +1365,10 @@
 
       const rawTargetUrl = `http://swopenapi.seoul.go.kr/api/subway/${encodeURIComponent(apiKey)}/json/realtimeStationArrival/0/15/%EC%A4%91%EB%8F%99`;
 
-      // HTTPS 페이지에서는 Mixed Content 차단을 피하기 위해 HTTPS CORS 프록시 체인 우선 시도
-      const candidateUrls = window.location.protocol === 'https:'
-        ? [
-            `https://api.allorigins.win/raw?url=${encodeURIComponent(rawTargetUrl)}`,
-            `https://corsproxy.io/?${encodeURIComponent(rawTargetUrl)}`
-          ]
-        : [
-            rawTargetUrl,
-            `https://api.allorigins.win/raw?url=${encodeURIComponent(rawTargetUrl)}`,
-            `https://corsproxy.io/?${encodeURIComponent(rawTargetUrl)}`
-          ];
+     // Cloudflare Worker 전용 프록시를 통해 실시간 API 호출
+      const candidateUrls = [
+        "https://cool-poetry-b82c.singoss1.workers.dev"
+      ];
 
       for (const reqUrl of candidateUrls) {
         try {
