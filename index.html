@@ -287,6 +287,19 @@
         <div class="relative z-10 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
             <span class="text-2xl drop-shadow" id="weatherIconBox">☀️</span>
+            <h2 class="text-xl font-extrabold led-white-glow tracking-tight">오늘의 날씨</h2>
+            <span id="weatherLocation" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-black/35 text-white border border-white/25">
+              부천시 중동역 일대
+            </span>
+          </div>
+
+          <button id="umbrellaStatusPill" onclick="toggleUmbrellaManual()" title="클릭하여 우산 필요 ON/OFF 전환" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md transition cursor-pointer bg-black/40 border-white/25">
+            <span id="umbrellaIcon" class="text-base opacity-55">☂️</span>
+            <span class="text-xs font-extrabold text-white">우산</span>
+            <span id="umbrellaStateBadge" class="font-mono text-xs font-black px-2 py-0.5 rounded-full bg-white/15 text-white/75">OFF</span>
+          </button>
+        </div>
+
         <!-- 중단: 7-세그먼트 현재 기온(°C) + 습도(%) + 날씨 상태 & 최저/최고 + 우측 세로 5일 주간 날씨 -->
         <div class="relative z-10 grid grid-cols-12 gap-3 my-1 items-stretch">
           <!-- 좌측 8컬럼: 현재 기온·습도 + 오늘 상태 요약 -->
