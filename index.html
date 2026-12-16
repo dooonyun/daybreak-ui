@@ -173,7 +173,24 @@
       background: rgba(255, 255, 255, 0.18);
       border-color: rgba(255, 255, 255, 0.58);
       box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
-      transform: translateX(5px);
+    /* 역 선택 드롭다운 다크 스모키 스타일 (흰 배경 겹침 방지) */
+    .station-select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-color: #262421 !important;
+      color: #FFFFFF !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23FFFFFF' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.75rem center;
+      background-size: 1rem;
+      padding-right: 2.35rem;
+    }
+    .station-select option {
+      background-color: #262421;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
     }
 
     /* 커스텀 스크롤바 (설정 모달 전용) */
@@ -267,9 +284,7 @@
 
       <!-- [위젯 1: 좌측 상단] 전용 날씨 위젯 (실사풍 움직이는 하늘 + 우산 필요 ON/OFF 인디케이터) -->
       <section id="weatherCard" class="col-span-5 row-span-1 glass-acrylic-card p-6 flex flex-col justify-between overflow-hidden">
-        <!-- 날씨 카드 내부 실사풍 애니메이션 하늘 캔버스 -->
         <canvas id="weatherBoxCanvas" class="pointer-events-none absolute inset-0 w-full h-full rounded-[28px] opacity-60 transition-opacity duration-700 z-0"></canvas>
-        <!-- 텍스트 가독성을 위한 은은한 다크 비네팅 스크림 -->
         <div id="weatherScrimOverlay" class="pointer-events-none absolute inset-0 rounded-[28px] bg-gradient-to-t from-black/62 via-black/28 to-black/38 z-[1]"></div>
 
         <!-- 상단: 위젯 타이틀 · 지역 · 우산 필요 ON/OFF 전용 배지 -->
@@ -282,7 +297,6 @@
             </span>
           </div>
 
-          <!-- 우산 필요 ON / OFF 전용 배지 (클릭 시 수동 토글 가능) -->
           <button id="umbrellaStatusPill" onclick="toggleUmbrellaManual()" title="클릭하여 우산 필요 상태 수동 전환" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md transition cursor-pointer bg-black/40 border-white/25">
             <span id="umbrellaIcon" class="text-base opacity-60">☂️</span>
             <span class="text-xs font-extrabold tracking-wide text-white/80">우산</span>
@@ -292,7 +306,6 @@
 
         <!-- 중단: 7-세그먼트 현재 기온(°C) + 습도(%) + 날씨 상태 & 최저/최고 & 미세먼지 -->
         <div class="relative z-10 flex items-center justify-between my-1 px-1">
-          <!-- 좌측: 대형 LED 기온 & 습도 -->
           <div class="flex items-center gap-6">
             <div class="flex flex-col gap-1">
               <span class="text-xs font-extrabold tracking-wider glass-text-soft">현재 기온</span>
@@ -305,7 +318,6 @@
             </div>
           </div>
 
-          <!-- 우측: 날씨 상태 · 최저/최고 · 미세먼지 -->
           <div class="flex flex-col items-end gap-2">
             <div class="bg-black/35 backdrop-blur-md border border-white/25 rounded-2xl px-4 py-2 text-right">
               <div class="flex items-center justify-end gap-2">
@@ -338,17 +350,20 @@
         </div>
       </section>
 
-      <!-- [위젯 2: 우측 상단] 지하철 1호선 실시간 도착 정보 - 중동역 기준 (서울방향) -->
+      <!-- [위젯 2: 우측 상단] 지하철 실시간 도착 정보 (원하는 역 자유 선택 가능) -->
       <section class="col-span-7 row-span-1 glass-acrylic-card p-6 flex flex-col justify-between overflow-hidden">
         <div class="relative z-10 flex items-center justify-between gap-2">
-          <div class="flex items-center gap-3.5">
-            <div class="w-10 h-10 rounded-full bg-line1 border-2 border-white/80 flex items-center justify-center font-mono text-xl font-black text-white shadow-md">
+          <div class="flex items-center gap-3">
+            <!-- 선택된 호선 동적 배지 -->
+            <div id="subwayLineBadge" class="px-3 h-10 min-w-[40px] rounded-full bg-line1 border-2 border-white/85 flex items-center justify-center font-mono text-lg font-black text-white shadow-md shrink-0">
               1
             </div>
-            <div class="flex items-center gap-2.5">
-              <h2 class="text-2xl font-black led-white-glow tracking-tight">중동역 실시간 열차</h2>
-              <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/12 text-white border border-white/25">
-                경인선 · <span id="dayTypeLabel">평일 출근 시간표</span>
+            <div class="flex items-center gap-2 flex-wrap">
+              <!-- 역 즉시 전환 드롭다운 -->
+              <select id="stationQuickSelect" onchange="onQuickStationChange(this.value)" title="원하는 지하철역을 즉시 선택하세요" class="station-select border border-white/35 hover:border-white/60 rounded-xl px-3.5 py-1.5 text-xl font-black tracking-tight cursor-pointer transition shadow-inner">
+              </select>
+              <span id="subwayLineLabel" class="px-2.5 py-1 rounded-full text-xs font-bold bg-white/12 text-white border border-white/25">
+                1호선 · 평일 운행
               </span>
               <span id="subwayModeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/12 text-white border border-white/25">
                 <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
@@ -357,42 +372,42 @@
             </div>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 shrink-0">
             <button onclick="fetchSeoulSubwayAPI(true)" title="지금 즉시 실시간 열차 정보 새로고침" class="text-xs font-bold text-white/90 hover:text-white bg-white/12 hover:bg-white/22 border border-white/25 px-3 py-1.5 rounded-xl transition cursor-pointer">
               🔄 새로고침
             </button>
-            <button onclick="openSettingsModal('subway')" class="text-xs font-bold text-white/90 hover:text-white bg-white/12 hover:bg-white/22 border border-white/25 px-3.5 py-1.5 rounded-xl transition cursor-pointer">
-              API/시간표 설정
+            <button onclick="openSettingsModal('subway')" class="text-xs font-bold text-white/90 hover:text-white bg-white/16 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+              역 변경 · 설정
             </button>
           </div>
         </div>
 
-        <!-- 상행선(서울·용산·청량리·소요산 방면) 핵심 대형 LED 카드 2개 -->
+        <!-- 상행선/내선 핵심 대형 LED 카드 2개 -->
         <div class="relative z-10 my-1">
           <div class="flex items-center justify-between mb-2.5">
             <div class="flex items-center gap-2.5">
-              <span class="px-2.5 py-0.5 rounded-lg bg-line1 border border-white/40 text-white text-xs font-extrabold">상행선 주방향</span>
-              <span class="text-base font-extrabold glass-text-crisp">서울 · 용산 · 청량리 · 소요산 방면</span>
+              <span id="upboundBadgeTag" class="px-2.5 py-0.5 rounded-lg bg-line1 border border-white/40 text-white text-xs font-extrabold">상행선 주방향</span>
+              <span id="upboundDirectionDesc" class="text-base font-extrabold glass-text-crisp">서울 · 용산 · 청량리 · 소요산 방면</span>
             </div>
-            <span id="subwaySubStatus" class="text-xs glass-text-soft font-semibold">부천역 방면 진입</span>
+            <span id="subwaySubStatus" class="text-xs glass-text-soft font-semibold">실시간 위치 확인 중</span>
           </div>
 
           <div id="upboundContainer" class="grid grid-cols-2 gap-4"></div>
         </div>
 
-        <!-- 하단: 다음 상행 열차 예고 + 인천 방면(하행선) 보조 표시 -->
+        <!-- 하단: 다음 상행 열차 예고 + 반대방면(하행선/외선) 보조 표시 -->
         <div class="relative z-10 grid grid-cols-12 gap-3.5 pt-1">
           <div class="col-span-7 glass-inner-pocket rounded-2xl px-4 py-2.5 flex items-center justify-between">
-            <span class="text-xs font-extrabold glass-text-soft shrink-0 mr-2">다음 상행</span>
+            <span id="nextUpLabel" class="text-xs font-extrabold glass-text-soft shrink-0 mr-2">다음 상행</span>
             <div id="upboundNextList" class="flex items-center gap-2 overflow-hidden text-sm font-bold text-white"></div>
           </div>
 
-          <div class="col-span-5 glass-inner-pocket rounded-2xl px-4 py-2.5 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md bg-white/15 border border-white/25 text-white text-xs font-bold">하행</span>
-              <span class="text-xs font-bold glass-text-crisp">인천·동인천</span>
+          <div class="col-span-5 glass-inner-pocket rounded-2xl px-4 py-2.5 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2 min-w-0">
+              <span id="downboundBadgeTag" class="px-2 py-0.5 rounded-md bg-white/15 border border-white/25 text-white text-xs font-bold shrink-0">하행</span>
+              <span id="downboundDirectionDesc" class="text-xs font-bold glass-text-crisp truncate">반대 방면</span>
             </div>
-            <div id="downboundSummary" class="font-mono text-sm font-extrabold led-white-glow">
+            <div id="downboundSummary" class="font-mono text-sm font-extrabold led-white-glow shrink-0">
               3분 후 · 11분 후
             </div>
           </div>
@@ -414,7 +429,6 @@
           </button>
         </div>
 
-        <!-- 현재 포커스된 뉴스 대형 하이라이트 티커 박스 -->
         <div class="relative z-10 bg-white/14 border border-white/35 rounded-2xl p-3.5 my-1.5 overflow-hidden shadow-sm">
           <div class="flex items-center justify-between mb-1">
             <span id="featuredNewsCategory" class="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-white/20 border border-white/35 text-white">
@@ -431,11 +445,10 @@
           <div class="absolute bottom-0 left-0 h-1 bg-white transition-all duration-300 rounded-full" id="newsProgressBar" style="width: 25%;"></div>
         </div>
 
-        <!-- 뉴스 헤드라인 리스트 -->
         <div id="newsListContainer" class="relative z-10 flex flex-col gap-2 overflow-hidden"></div>
       </section>
 
-      <!-- [위젯 4: 우측 하단] 출근 브리핑 & 오늘의 한마디 (스케줄/체크리스트 대체 위젯) -->
+      <!-- [위젯 4: 우측 하단] 출근 브리핑 & 오늘의 한마디 -->
       <section class="col-span-7 row-span-1 glass-acrylic-card p-6 flex flex-col justify-between overflow-hidden">
         <div class="relative z-10 flex items-center justify-between">
           <div class="flex items-center gap-2.5">
@@ -447,9 +460,7 @@
           </button>
         </div>
 
-        <!-- 상단 2열 요약 카드: 도로·대중교통 흐름 & 추천 복장/컨디션 팁 -->
         <div class="relative z-10 grid grid-cols-2 gap-4 my-2">
-          <!-- 좌측: 출근길 교통·노선 요약 -->
           <div class="glass-inner-pocket rounded-2xl p-4 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-sky-200">
@@ -464,7 +475,6 @@
             </p>
           </div>
 
-          <!-- 우측: 오늘의 추천 복장 & 컨디션 팁 -->
           <div class="glass-inner-pocket rounded-2xl p-4 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between">
               <span class="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-200">
@@ -480,7 +490,6 @@
           </div>
         </div>
 
-        <!-- 하단: 오늘의 영감 한마디 배너 -->
         <div class="relative z-10 bg-white/12 border border-white/30 rounded-2xl px-5 py-3.5 flex items-center justify-between gap-4">
           <div class="flex items-center gap-3.5 min-w-0">
             <span class="px-2.5 py-1 rounded-lg bg-white/20 border border-white/35 text-white text-xs font-black shrink-0">TODAY'S QUOTE</span>
@@ -516,7 +525,7 @@
       </div>
 
       <div class="flex gap-1.5 px-6 pt-3 bg-stone-200/50 border-b border-stone-300/70 overflow-x-auto">
-        <button data-tab="subway" onclick="switchSettingsTab('subway')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">1호선 중동역 API</button>
+        <button data-tab="subway" onclick="switchSettingsTab('subway')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">🚇 지하철역 · 노선 설정</button>
         <button data-tab="weather" onclick="switchSettingsTab('weather')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">날씨 · 우산 · 배경</button>
         <button data-tab="news" onclick="switchSettingsTab('news')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">주요 뉴스</button>
         <button data-tab="briefing" onclick="switchSettingsTab('briefing')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">출근 브리핑 · 문구</button>
@@ -524,23 +533,72 @@
       </div>
 
       <div class="p-6 overflow-y-auto custom-scroll flex-1 space-y-5 text-sm">
-        <!-- 탭 1: 1호선 중동역 실시간/시간표 설정 -->
+        <!-- 탭 1: 지하철역 · 노선 · 실시간 API 설정 -->
         <div id="tab-subway" class="tab-panel space-y-4">
           <div class="bg-white/85 border border-white rounded-2xl p-4 space-y-3 shadow-2xs">
             <div class="flex items-center justify-between">
-              <h4 class="text-base font-extrabold text-stone-800">🚇 1호선 중동역 실시간 도착 정보 API 연동</h4>
-              <span id="modalApiStatusBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">인증키 등록됨</span>
+              <h4 class="text-base font-extrabold text-stone-800">🚇 조회할 수도권 전철역 및 노선 선택</h4>
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-sky-100 text-sky-900">수도권 전 역 지원</span>
             </div>
             <p class="text-xs text-stone-600 leading-relaxed">
-              발급받으신 서울열린데이터광장 인증키(<strong>576552475773696e31303543686e5146</strong>)가 기본 등록되어 있습니다.
-              신규 발급 직후에는 시스템 반영까지 최대 1시간 정도 소요될 수 있으며, 수신 전까지는 중동역 자동 시간표 엔진이 빈틈없이 카운트다운을 표시합니다.
+              원하는 역 이름을 입력하거나 아래 빠른 선택 버튼을 누르세요. <strong>역 이름에서 끝의 ‘역’ 글자는 제외</strong>하고 입력합니다 (예: <code>중동</code>, <code>부천</code>, <code>신도림</code>, <code>강남</code>, <code>범계</code>, <code>사당</code>).
             </p>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+
+            <!-- 빠른 역 선택 칩 -->
+            <div class="flex flex-wrap gap-1.5 pt-1">
+              <button type="button" onclick="fillStationForm('중동', '1001')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">1호선 중동</button>
+              <button type="button" onclick="fillStationForm('부천', '1001')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">1호선 부천</button>
+              <button type="button" onclick="fillStationForm('송내', '1001')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">1호선 송내</button>
+              <button type="button" onclick="fillStationForm('부평', '1001')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">1호선 부평</button>
+              <button type="button" onclick="fillStationForm('구로', '1001')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">1호선 구로</button>
+              <button type="button" onclick="fillStationForm('신도림', '1001')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">1호선 신도림</button>
+              <button type="button" onclick="fillStationForm('신도림', '1002')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold cursor-pointer">2호선 신도림</button>
+              <button type="button" onclick="fillStationForm('강남', '1002')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold cursor-pointer">2호선 강남</button>
+              <button type="button" onclick="fillStationForm('홍대입구', '1002')" class="px-2.5 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-extrabold cursor-pointer">2호선 홍대입구</button>
+              <button type="button" onclick="fillStationForm('용산', '1001')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">1호선 용산</button>
+              <button type="button" onclick="fillStationForm('서울', '1001')" class="px-2.5 py-1 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 text-xs font-extrabold cursor-pointer">1호선 서울</button>
+              <button type="button" onclick="fillStationForm('여의도', '1005')" class="px-2.5 py-1 rounded-lg bg-purple-100 hover:bg-purple-200 text-purple-900 text-xs font-extrabold cursor-pointer">5호선 여의도</button>
+              <button type="button" onclick="fillStationForm('범계', '1004')" class="px-2.5 py-1 rounded-lg bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-extrabold cursor-pointer">4호선 범계</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">조회할 역 이름 ('역' 제외 입력)</label>
+                <input type="text" id="cfgStationName" placeholder="예: 중동, 부천, 신도림, 강남" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-black text-base" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">노선 (호선 선택)</label>
+                <select id="cfgStationLine" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-bold">
+                  <option value="1001">1호선 (경인·경부·경원선)</option>
+                  <option value="1002">2호선 (순환·성수·신정지선)</option>
+                  <option value="1003">3호선 (일산·오금선)</option>
+                  <option value="1004">4호선 (과천·안산·진접선)</option>
+                  <option value="1005">5호선 (방화·하남·마천선)</option>
+                  <option value="1006">6호선 (응암·신내선)</option>
+                  <option value="1007">7호선 (장암·석남선)</option>
+                  <option value="1008">8호선 (별내·모란선)</option>
+                  <option value="1009">9호선 (개화·중앙보훈병원선)</option>
+                  <option value="1063">경의중앙선</option>
+                  <option value="1065">공항철도</option>
+                  <option value="1075">수인분당선</option>
+                  <option value="1077">신분당선</option>
+                  <option value="all">전체 호선 함께 보기 (환승역용)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white/85 border border-white rounded-2xl p-4 space-y-3 shadow-2xs">
+            <div class="flex items-center justify-between">
+              <h4 class="text-base font-extrabold text-stone-800">📡 실시간 API 및 프록시 연동 설정</h4>
+              <span class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">Cloudflare Worker 연결됨</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-bold text-stone-600 mb-1">동작 모드</label>
                 <select id="cfgSubwayMode" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-bold">
                   <option value="api">서울열린데이터광장 실시간 API 우선 (실패 시 자동 시간표 백업)</option>
-                  <option value="timetable">내장 중동역 평일/주말 자동 시간표 엔진 전용</option>
+                  <option value="timetable">내장 자동 시간표 백업 엔진 전용</option>
                 </select>
               </div>
               <div>
@@ -548,9 +606,15 @@
                 <input type="number" id="cfgSubwayOffset" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-mono font-bold" />
               </div>
             </div>
-            <div>
-              <label class="block text-xs font-bold text-stone-600 mb-1">서울열린데이터광장 실시간 도착정보 API 인증키</label>
-              <input type="text" id="cfgSeoulApiKey" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-mono text-xs font-bold" />
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">Cloudflare Worker 프록시 주소</label>
+                <input type="text" id="cfgWorkerUrl" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-mono text-xs font-bold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">서울열린데이터광장 API 인증키</label>
+                <input type="text" id="cfgSeoulApiKey" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-mono text-xs font-bold" />
+              </div>
             </div>
           </div>
         </div>
@@ -566,7 +630,7 @@
               <button type="button" onclick="applyWeatherPreset('snowy')" class="px-3 py-1.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-xs font-extrabold text-blue-900 cursor-pointer">❄️ 눈 (우산 ON)</button>
             </div>
             <button type="button" onclick="fetchLiveWeather(true)" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
-              🌐 중동역 실시간 기상 동기화
+              🌐 실시간 기상 동기화
             </button>
           </div>
 
@@ -683,7 +747,7 @@
           <div class="bg-white/85 border border-white rounded-2xl p-4 flex items-center justify-between shadow-2xs">
             <div>
               <h4 class="text-base font-extrabold text-rose-700">전체 데이터 초기값 복원</h4>
-              <p class="text-xs text-stone-600 mt-0.5">사용자 편집 내용을 기본값(발급된 중동역 API 키 포함)으로 되돌립니다.</p>
+              <p class="text-xs text-stone-600 mt-0.5">사용자 편집 내용을 기본값(1호선 중동역 · 발급 API 키 포함)으로 되돌립니다.</p>
             </div>
             <button type="button" onclick="resetAllDefaults()" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-800 font-bold cursor-pointer">
               초기화 실행
@@ -805,10 +869,49 @@
     }
 
     /*************************************************************************
-     * 2. 기본 상태 데이터 (발급받은 중동역 API 키 내장) 및 localStorage 관리
+     * 2. 노선 메타데이터 & 주요 역 프리셋 사전
      *************************************************************************/
-    const STORAGE_KEY = 'morning_briefing_jungdong_api_v7';
+    const LINE_META = {
+      '1001': { badge: '1', name: '1호선', color: '#2563EB', upLabel: '상행 (서울·소요산 방면)', downLabel: '하행 (인천·신창 방면)' },
+      '1002': { badge: '2', name: '2호선', color: '#16A34A', upLabel: '내선순환', downLabel: '외선순환' },
+      '1003': { badge: '3', name: '3호선', color: '#EA580C', upLabel: '상행 (대화 방면)', downLabel: '하행 (오금 방면)' },
+      '1004': { badge: '4', name: '4호선', color: '#0284C7', upLabel: '상행 (당고개·진접 방면)', downLabel: '하행 (오이도 방면)' },
+      '1005': { badge: '5', name: '5호선', color: '#7C3AED', upLabel: '상행 (방화 방면)', downLabel: '하행 (하남·마천 방면)' },
+      '1006': { badge: '6', name: '6호선', color: '#B45309', upLabel: '상행 (응암 방면)', downLabel: '하행 (신내 방면)' },
+      '1007': { badge: '7', name: '7호선', color: '#4D7C0F', upLabel: '상행 (장암·도봉산 방면)', downLabel: '하행 (석남 방면)' },
+      '1008': { badge: '8', name: '8호선', color: '#DB2777', upLabel: '상행 (별내·암사 방면)', downLabel: '하행 (모란 방면)' },
+      '1009': { badge: '9', name: '9호선', color: '#CA8A04', upLabel: '상행 (개화·김포공항 방면)', downLabel: '하행 (중앙보훈병원 방면)' },
+      '1063': { badge: '경의', name: '경의중앙선', color: '#0D9488', upLabel: '상행 (문산 방면)', downLabel: '하행 (용문·지평 방면)' },
+      '1065': { badge: '공항', name: '공항철도', color: '#0369A1', upLabel: '상행 (서울역 방면)', downLabel: '하행 (인천공항 방면)' },
+      '1075': { badge: '수인', name: '수인분당선', color: '#D97706', upLabel: '상행 (왕십리·청량리 방면)', downLabel: '하행 (인천 방면)' },
+      '1077': { badge: '신분', name: '신분당선', color: '#DC2626', upLabel: '상행 (신사·강남 방면)', downLabel: '하행 (광교 방면)' },
+      'all':  { badge: '전철', name: '전체 호선', color: '#4F46E5', upLabel: '상행 / 내선 방면', downLabel: '하행 / 외선 방면' }
+    };
+
+    const STATION_PRESETS = [
+      { station: '중동', lineId: '1001', label: '중동역 · 1호선 (기본)' },
+      { station: '부천', lineId: '1001', label: '부천역 · 1호선' },
+      { station: '송내', lineId: '1001', label: '송내역 · 1호선' },
+      { station: '부평', lineId: '1001', label: '부평역 · 1호선' },
+      { station: '구로', lineId: '1001', label: '구로역 · 1호선' },
+      { station: '신도림', lineId: '1001', label: '신도림역 · 1호선' },
+      { station: '신도림', lineId: '1002', label: '신도림역 · 2호선' },
+      { station: '용산', lineId: '1001', label: '용산역 · 1호선' },
+      { station: '서울', lineId: '1001', label: '서울역 · 1호선' },
+      { station: '서울', lineId: '1004', label: '서울역 · 4호선' },
+      { station: '강남', lineId: '1002', label: '강남역 · 2호선' },
+      { station: '강남', lineId: '1077', label: '강남역 · 신분당선' },
+      { station: '홍대입구', lineId: '1002', label: '홍대입구역 · 2호선' },
+      { station: '여의도', lineId: '1005', label: '여의도역 · 5호선' },
+      { station: '여의도', lineId: '1009', label: '여의도역 · 9호선' }
+    ];
+
+    /*************************************************************************
+     * 3. 기본 상태 데이터 및 localStorage 관리
+     *************************************************************************/
+    const STORAGE_KEY = 'morning_briefing_dynamic_station_v8';
     const DEFAULT_SEOUL_SUBWAY_KEY = '576552475773696e31303543686e5146';
+    const DEFAULT_WORKER_URL = 'https://cool-poetry-b82c.singoss1.workers.dev';
 
     const DEFAULT_STATE = {
       alarm: {
@@ -834,8 +937,11 @@
         outfitGuide: '하루 중 비 예보 없음 · 두꺼운 겉옷 착용 권장'
       },
       subway: {
+        stationName: '중동',
+        lineId: '1001',
         mode: 'api',
         offsetMinutes: 0,
+        workerUrl: DEFAULT_WORKER_URL,
         apiKey: DEFAULT_SEOUL_SUBWAY_KEY
       },
       news: [
@@ -873,7 +979,6 @@
     let newsCycleCounter = 0;
     const NEWS_INTERVAL_SEC = 8;
 
-    // 서울열린데이터광장 실시간 수신 데이터 캐시
     let liveApiState = {
       connected: false,
       fetchedAt: 0,
@@ -889,6 +994,9 @@
         const parsed = JSON.parse(raw);
         const mergedSubway = { ...DEFAULT_STATE.subway, ...(parsed.subway || {}) };
         if (!mergedSubway.apiKey) mergedSubway.apiKey = DEFAULT_SEOUL_SUBWAY_KEY;
+        if (!mergedSubway.workerUrl) mergedSubway.workerUrl = DEFAULT_WORKER_URL;
+        if (!mergedSubway.stationName) mergedSubway.stationName = '중동';
+        if (!mergedSubway.lineId) mergedSubway.lineId = '1001';
         return {
           ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
           ...parsed,
@@ -910,8 +1018,61 @@
     }
 
     /*************************************************************************
-     * 3. 무인증 Open-Meteo 실시간 날씨 & 강수(우산 필요 ON/OFF) 자동 감지
-     *    - 좌표: 경기도 부천시 중동역 (37.4865, 126.7831)
+     * 4. 헤더 역 선택 드롭다운 초기화 및 즉시 전환 핸들러
+     *************************************************************************/
+    function renderStationQuickDropdown() {
+      const selectEl = document.getElementById('stationQuickSelect');
+      if (!selectEl) return;
+
+      const curStation = appState.subway.stationName || '중동';
+      const curLine = appState.subway.lineId || '1001';
+      const curValue = `${curStation}|${curLine}`;
+      const lineMeta = LINE_META[curLine] || LINE_META['all'];
+
+      let optionsHtml = '';
+      const existsInPresets = STATION_PRESETS.some(p => `${p.station}|${p.lineId}` === curValue);
+
+      if (!existsInPresets) {
+        optionsHtml += `<option value="${curValue}">${curStation}역 (${lineMeta.name})</option>`;
+      }
+
+      STATION_PRESETS.forEach(p => {
+        const val = `${p.station}|${p.lineId}`;
+        const displayTitle = val === curValue ? `${p.station}역 실시간 열차` : p.label;
+        optionsHtml += `<option value="${val}">${displayTitle}</option>`;
+      });
+
+      optionsHtml += `<option value="__CUSTOM__">+ 다른 역 직접 입력...</option>`;
+      selectEl.innerHTML = optionsHtml;
+      selectEl.value = curValue;
+    }
+
+    function onQuickStationChange(val) {
+      if (val === '__CUSTOM__') {
+        renderStationQuickDropdown();
+        openSettingsModal('subway');
+        return;
+      }
+      const [station, lineId] = val.split('|');
+      if (!station) return;
+      appState.subway.stationName = station;
+      appState.subway.lineId = lineId || '1001';
+      persistState();
+      liveApiState.connected = false;
+      liveApiState.statusNote = `${station}역 실시간 조회 중...`;
+      renderStationQuickDropdown();
+      renderSubwayWidget(new Date());
+      fetchSeoulSubwayAPI(true);
+    }
+
+    function fillStationForm(station, lineId) {
+      document.getElementById('cfgStationName').value = station;
+      document.getElementById('cfgStationLine').value = lineId;
+      showToast(`‘${station}역’ 선택됨 — 하단 저장 버튼을 눌러 적용하세요.`);
+    }
+
+    /*************************************************************************
+     * 5. 무인증 Open-Meteo 실시간 날씨 & 강수(우산 필요 ON/OFF) 자동 감지
      *************************************************************************/
     async function fetchLiveWeather(isManual = false) {
       try {
@@ -931,7 +1092,6 @@
         const maxT = Math.round(daily.temperature_2m_max[0]);
         const maxRainProb = Math.round(daily.precipitation_probability_max[0] || 0);
 
-        // 오늘 남은 시간대 강수확률 40% 이상 또는 강수량 > 0 여부 확인
         const nowHour = new Date().getHours();
         let hasRainForecast = maxRainProb >= 40;
         if (hourly && Array.isArray(hourly.precipitation_probability)) {
@@ -943,7 +1103,6 @@
           }
         }
 
-        // WMO 날씨 코드 해석
         const code = cur.weather_code;
         let scene = 'sunny';
         let icon = '☀️';
@@ -992,14 +1151,14 @@
         persistState();
         renderWeatherWidget();
         renderBriefingWidget();
-        if (isManual) showToast('🌐 부천 중동역 실시간 기상 정보를 동기화했습니다.');
+        if (isManual) showToast('🌐 실시간 기상 정보를 동기화했습니다.');
       } catch (e) {
         if (isManual) showToast('실시간 기상 서버 연결 지연으로 현재 설정값을 유지합니다.');
       }
     }
 
     /*************************************************************************
-     * 4. 실사풍 움직이는 날씨 하늘 캔버스 엔진 (좌측 상단 날씨 카드 전용)
+     * 6. 실사풍 움직이는 날씨 하늘 캔버스 엔진
      *************************************************************************/
     const weatherCanvas = document.getElementById('weatherBoxCanvas');
     const wCtx = weatherCanvas.getContext('2d');
@@ -1304,7 +1463,7 @@
     }
 
     /*************************************************************************
-     * 5. Web Audio API 모닝 차임벨 사운드
+     * 7. Web Audio API 모닝 차임벨 사운드
      *************************************************************************/
     function playMorningChime(isManualTest = false) {
       try {
@@ -1338,10 +1497,88 @@
     }
 
     /*************************************************************************
-     * 6. 1호선 중동역 실시간 API 연동 + 내장 시간표 백업 엔진
-     *    - 발급된 키: 576552475773696e31303543686e5146
-     *    - HTTPS/CORS 환경 자동 대응 다중 프록시 체인
+     * 8. 수도권 전철 선택역 실시간 API 연동 + 코레일/1호선 도착 시간 정밀 파싱
      *************************************************************************/
+    function parseTrainArrivalEstimate(item, elapsedSinceFetch, offsetMinutes) {
+      const arvlCd = String(item.arvlCd || '');
+      const msg2 = String(item.arvlMsg2 || '').trim();
+      const msg3 = String(item.arvlMsg3 || '').trim();
+      const rawBarvl = Number(item.barvlDt || 0);
+
+      // 1) 당역 진입(0), 당역 도착(1), 당역 출발(2) 또는 명시적 곧 도착 메시지
+      const isImmediate =
+        arvlCd === '0' ||
+        arvlCd === '1' ||
+        arvlCd === '2' ||
+        msg2.includes('당역 진입') ||
+        msg2.includes('당역 도착') ||
+        msg2.includes('곧 도착');
+
+      if (isImmediate) {
+        return {
+          isArriving: true,
+          label: msg2.includes('진입') ? '열차 진입' : '곧 도착',
+          remainSec: 0,
+          subLocation: msg3 ? `${msg3} · 승강장 진입` : '승강장 진입 중'
+        };
+      }
+
+      // 2) barvlDt(초)가 유효하게 내려오는 노선(서울교통공사 2~8호선 등)
+      if (rawBarvl > 0) {
+        const remainSec = Math.max(0, rawBarvl - elapsedSinceFetch - (offsetMinutes * 60));
+        if (remainSec <= 25) {
+          return {
+            isArriving: true,
+            label: '곧 도착',
+            remainSec: 0,
+            subLocation: msg3 ? `${msg3} 부근` : msg2
+          };
+        }
+        return {
+          isArriving: false,
+          label: '',
+          remainSec,
+          subLocation: msg3 ? `${msg3} 부근` : msg2
+        };
+      }
+
+      // 3) 코레일/1호선 등 barvlDt가 0으로 올 때 arvlMsg2에서 분/전역 수 추출
+      let estimatedSec = 0;
+      const minMatch = msg2.match(/(\d+)\s*분/);
+      const secMatch = msg2.match(/(\d+)\s*초/);
+      const prevStationMatch = msg2.match(/\[(\d+)\]\s*번째\s*전역/) || msg2.match(/(\d+)\s*번째\s*전역/);
+
+      if (minMatch) {
+        estimatedSec = Number(minMatch[1]) * 60 + (secMatch ? Number(secMatch[1]) : 0);
+      } else if (prevStationMatch) {
+        // 전역 N개당 평균 2분(120초) 환산
+        estimatedSec = Math.max(1, Number(prevStationMatch[1])) * 120;
+      } else if (msg2.includes('전역 출발')) {
+        estimatedSec = 90;
+      } else if (msg2.includes('전역 진입') || msg2.includes('전역 도착')) {
+        estimatedSec = 120;
+      } else {
+        estimatedSec = 180;
+      }
+
+      const remainSec = Math.max(0, estimatedSec - elapsedSinceFetch - (offsetMinutes * 60));
+      if (remainSec <= 20) {
+        return {
+          isArriving: true,
+          label: '곧 도착',
+          remainSec: 0,
+          subLocation: msg3 ? `${msg3} 부근` : msg2
+        };
+      }
+
+      return {
+        isArriving: false,
+        label: '',
+        remainSec,
+        subLocation: msg3 ? `${msg3} 부근` : msg2
+      };
+    }
+
     async function fetchWithTimeout(resource, options = {}, timeout = 5500) {
       const controller = new AbortController();
       const id = setTimeout(() => controller.abort(), timeout);
@@ -1357,18 +1594,30 @@
 
     async function fetchSeoulSubwayAPI(isManual = false) {
       const apiKey = (appState.subway.apiKey || DEFAULT_SEOUL_SUBWAY_KEY).trim();
+      const stationRaw = (appState.subway.stationName || '중동').trim().replace(/역$/, '');
+      const selectedLineId = appState.subway.lineId || '1001';
+      const workerBase = (appState.subway.workerUrl || DEFAULT_WORKER_URL).trim().replace(/\/$/, '');
+
       if (appState.subway.mode !== 'api' || !apiKey) {
         liveApiState.connected = false;
         liveApiState.statusNote = '자동 시간표 엔진 가동중';
         return;
       }
 
-      const rawTargetUrl = `http://swopenapi.seoul.go.kr/api/subway/${encodeURIComponent(apiKey)}/json/realtimeStationArrival/0/15/%EC%A4%91%EB%8F%99`;
+      const rawTargetUrl = `http://swopenapi.seoul.go.kr/api/subway/${encodeURIComponent(apiKey)}/json/realtimeStationArrival/0/25/${encodeURIComponent(stationRaw)}`;
+      const workerUrlWithParams = `${workerBase}?station=${encodeURIComponent(stationRaw)}&key=${encodeURIComponent(apiKey)}`;
 
-     // Cloudflare Worker 전용 프록시를 통해 실시간 API 호출
-      const candidateUrls = [
-        "https://cool-poetry-b82c.singoss1.workers.dev"
-      ];
+      const candidateUrls = window.location.protocol === 'https:'
+        ? [
+            workerUrlWithParams,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(rawTargetUrl)}`,
+            `https://corsproxy.io/?${encodeURIComponent(rawTargetUrl)}`
+          ]
+        : [
+            workerUrlWithParams,
+            rawTargetUrl,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(rawTargetUrl)}`
+          ];
 
       for (const reqUrl of candidateUrls) {
         try {
@@ -1376,25 +1625,36 @@
           if (!res.ok) continue;
           const data = await res.json();
 
-          // 서울열린데이터광장 에러 코드 확인 (예: INFO-200 데이터 없음, ERROR-337 인증키 반영 대기 등)
           if (data && data.RESULT && data.RESULT.code && data.RESULT.code !== 'INFO-000') {
             liveApiState.connected = false;
             liveApiState.statusNote = data.RESULT.code === 'INFO-200'
               ? '운행 종료 · 시간표 백업 모드'
               : `API 대기(${data.RESULT.code}) · 시간표 백업`;
-            if (isManual) showToast(`중동역 API 응답: ${data.RESULT.message || data.RESULT.code} (시간표 모드로 표시)`);
+            if (isManual) showToast(`${stationRaw}역 API 응답: ${data.RESULT.message || data.RESULT.code}`);
             renderSubwayWidget(new Date());
             return;
           }
 
           if (data && Array.isArray(data.realtimeArrivalList)) {
-            const line1List = data.realtimeArrivalList.filter(item => String(item.subwayId) === '1001');
-            const up = line1List
+            let filteredList = data.realtimeArrivalList;
+            if (selectedLineId !== 'all') {
+              const lineMatched = filteredList.filter(item => String(item.subwayId) === String(selectedLineId));
+              if (lineMatched.length > 0) filteredList = lineMatched;
+            }
+
+            // 도착 예정 초(barvlDt) 또는 파싱된 잔여 시간 순으로 정렬
+            const sortFn = (a, b) => {
+              const estA = parseTrainArrivalEstimate(a, 0, 0).remainSec;
+              const estB = parseTrainArrivalEstimate(b, 0, 0).remainSec;
+              return estA - estB;
+            };
+
+            const up = filteredList
               .filter(item => item.updnLine === '상행' || item.updnLine === '내선')
-              .sort((a, b) => Number(a.barvlDt || 9999) - Number(b.barvlDt || 9999));
-            const down = line1List
+              .sort(sortFn);
+            const down = filteredList
               .filter(item => item.updnLine === '하행' || item.updnLine === '외선')
-              .sort((a, b) => Number(a.barvlDt || 9999) - Number(b.barvlDt || 9999));
+              .sort(sortFn);
 
             if (up.length > 0 || down.length > 0) {
               liveApiState = {
@@ -1405,26 +1665,34 @@
                 statusNote: '실시간 API 수신중'
               };
               renderSubwayWidget(new Date());
-              if (isManual) showToast('🚇 1호선 중동역 실시간 도착정보를 최신화했습니다.');
+              if (isManual) showToast(`🚇 ${stationRaw}역 실시간 도착정보를 최신화했습니다.`);
               return;
             }
           }
-        } catch (err) {
-          // 다음 프록시 후보로 계속 시도
-        }
+        } catch (err) {}
       }
 
       liveApiState.connected = false;
       liveApiState.statusNote = '시간표 백업 엔진 가동중';
       renderSubwayWidget(new Date());
-      if (isManual) showToast('실시간 서버 응답이 지연되어 중동역 시간표 엔진으로 표시합니다.');
+      if (isManual) showToast(`${stationRaw}역 실시간 응답이 지연되어 시간표 백업 모드로 표시합니다.`);
     }
 
-    function generateJungdongTimetable(isWeekend) {
+    function generateStationBackupTimetable(isWeekend, lineId) {
       const upbound = [];
       const downbound = [];
-      const upDestPool = ['용산급행', '청량리', '소요산', '광운대', '의정부', '양주'];
-      const downDestPool = ['인천', '동인천', '동인천급행', '인천'];
+
+      const destByLine = {
+        '1001': { up: ['용산급행', '청량리', '소요산', '광운대', '의정부', '양주'], down: ['인천', '동인천', '동인천급행', '서동탄'] },
+        '1002': { up: ['내선순환 (성수행)', '내선순환 (을지로입구)', '내선순환 (잠실)'], down: ['외선순환 (신도림행)', '외선순환 (홍대입구)', '외선순환 (강남)'] },
+        '1003': { up: ['대화', '구파발', '지축'], down: ['오금', '수서', '도곡'] },
+        '1004': { up: ['당고개', '진접', '한성대입구'], down: ['오이도', '안산', '사당'] },
+        '1005': { up: ['방화', '화곡'], down: ['하남검단산', '마천', '상일동'] },
+        '1009': { up: ['개화', '김포공항급행'], down: ['중앙보훈병원', '중앙보훈급행'] },
+        '1077': { up: ['신사', '강남'], down: ['광교', '정자'] }
+      };
+
+      const pool = destByLine[lineId] || { up: ['상행 방면', '종착역 방면'], down: ['하행 방면', '종착역 방면'] };
 
       let minCursor = isWeekend ? 5 * 60 + 25 : 5 * 60 + 14;
       let idx = 0;
@@ -1444,13 +1712,12 @@
           else interval = 12;
         }
 
-        const dest = upDestPool[idx % upDestPool.length];
+        const dest = pool.up[idx % pool.up.length];
         const isExpress = dest.includes('급행');
         upbound.push({
           totalMinutes: minCursor,
-          destination: isExpress ? '용산 (급행·부천환승)' : dest,
-          type: isExpress ? '급행연계' : '일반',
-          prevStation: isExpress ? '송내역 통과' : '송내역 출발'
+          destination: dest,
+          type: isExpress ? '급행' : '일반'
         });
 
         minCursor += interval;
@@ -1462,7 +1729,7 @@
       while (downCursor <= 23 * 60 + 55) {
         const hour = Math.floor(downCursor / 60);
         const interval = (!isWeekend && ((hour >= 7 && hour <= 9) || (hour >= 18 && hour <= 20))) ? 7 : 10;
-        const dest = downDestPool[dIdx % downDestPool.length];
+        const dest = pool.down[dIdx % pool.down.length];
         downbound.push({
           totalMinutes: downCursor,
           destination: dest,
@@ -1484,7 +1751,22 @@
     function renderSubwayWidget(now) {
       const day = now.getDay();
       const isWeekend = (day === 0 || day === 6);
-      document.getElementById('dayTypeLabel').textContent = isWeekend ? '주말·공휴일' : '평일 운행';
+      const stationName = (appState.subway.stationName || '중동').trim().replace(/역$/, '');
+      const lineId = appState.subway.lineId || '1001';
+      const lineMeta = LINE_META[lineId] || LINE_META['all'];
+
+      // 호선 배지 및 라벨 동적 업데이트
+      const lineBadgeEl = document.getElementById('subwayLineBadge');
+      lineBadgeEl.textContent = lineMeta.badge;
+      lineBadgeEl.style.backgroundColor = lineMeta.color;
+
+      document.getElementById('subwayLineLabel').textContent = `${lineMeta.name} · ${isWeekend ? '주말·공휴일' : '평일 운행'}`;
+      document.getElementById('upboundBadgeTag').style.backgroundColor = lineMeta.color;
+      document.getElementById('upboundBadgeTag').textContent = lineId === '1002' ? '내선 주방향' : '상행선 주방향';
+      document.getElementById('upboundDirectionDesc').textContent = lineMeta.upLabel;
+      document.getElementById('nextUpLabel').textContent = lineId === '1002' ? '다음 내선' : '다음 상행';
+      document.getElementById('downboundBadgeTag').textContent = lineId === '1002' ? '외선' : '하행';
+      document.getElementById('downboundDirectionDesc').textContent = lineMeta.downLabel;
 
       const modeBadge = document.getElementById('subwayModeBadge');
       const subStatusEl = document.getElementById('subwaySubStatus');
@@ -1494,22 +1776,19 @@
       if (appState.subway.mode === 'api' && liveApiState.connected && liveApiState.up.length > 0) {
         const elapsedSinceFetch = Math.floor((Date.now() - liveApiState.fetchedAt) / 1000);
         modeBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>실시간 API 연동중`;
-        subStatusEl.textContent = `서울열린데이터 실시간 수신 (${elapsedSinceFetch}초 전 갱신)`;
+        subStatusEl.textContent = `${stationName}역 실시간 수신 (${elapsedSinceFetch}초 전 갱신)`;
 
         const upContainer = document.getElementById('upboundContainer');
         upContainer.innerHTML = liveApiState.up.slice(0, 2).map((item, index) => {
-          const rawSec = Number(item.barvlDt || 0);
-          const remainSec = Math.max(0, rawSec - elapsedSinceFetch - (offset * 60));
-          const mins = Math.floor(remainSec / 60);
-          const secs = remainSec % 60;
-          const destName = (item.bstatnNm || '서울방면').replace(/행$/, '');
+          const parsed = parseTrainArrivalEstimate(item, elapsedSinceFetch, offset);
+          const mins = Math.floor(parsed.remainSec / 60);
+          const secs = parsed.remainSec % 60;
+          const destName = (item.bstatnNm || '종착방면').replace(/행$/, '');
           const isExpress = String(item.btrainSttus || '').includes('급행');
-          const msg2 = item.arvlMsg2 || '';
-          const msg3 = item.arvlMsg3 || '';
 
           let ledDisplayHtml = '';
-          if (remainSec <= 25 || msg2.includes('도착') || msg2.includes('진입')) {
-            ledDisplayHtml = `<span class="text-3xl font-black led-white-glow">${msg2.includes('진입') ? '열차 진입' : '곧 도착'}</span>`;
+          if (parsed.isArriving) {
+            ledDisplayHtml = `<span class="text-3xl font-black led-white-glow">${parsed.label}</span>`;
           } else {
             const mmss = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
             ledDisplayHtml = `<div class="flex items-baseline gap-2">
@@ -1521,7 +1800,7 @@
           const cardStyle = index === 0 ? 'bg-white/16 border-white/45 shadow-md' : 'glass-inner-pocket';
           const badgeColor = isExpress
             ? 'bg-rose-500/35 text-rose-100 border-rose-300/40'
-            : 'bg-line1/50 text-sky-100 border-sky-300/40';
+            : 'bg-white/15 text-white border-white/30';
 
           return `
             <div class="rounded-2xl border p-4 flex flex-col justify-between ${cardStyle}">
@@ -1535,37 +1814,36 @@
 
               <div class="flex items-baseline justify-between mt-3 gap-2">
                 ${ledDisplayHtml}
-                <span class="text-xs font-bold glass-text-soft truncate">${msg3 ? `${msg3} 부근` : msg2}</span>
+                <span class="text-xs font-bold glass-text-soft truncate">${parsed.subLocation}</span>
               </div>
             </div>
           `;
         }).join('');
 
-        // 다음 상행 (3~4번째 열차)
         const nextListEl = document.getElementById('upboundNextList');
         const following = liveApiState.up.slice(2, 4);
         if (following.length > 0) {
           nextListEl.innerHTML = following.map(item => {
-            const rSec = Math.max(60, Number(item.barvlDt || 0) - elapsedSinceFetch);
-            const m = Math.floor(rSec / 60);
+            const parsed = parseTrainArrivalEstimate(item, elapsedSinceFetch, offset);
+            const m = Math.max(1, Math.floor(parsed.remainSec / 60));
             const dName = (item.bstatnNm || '상행').replace(/행$/, '');
+            const timeLabel = parsed.isArriving ? parsed.label : `${m}분 후`;
             return `<span class="inline-flex items-center gap-2 bg-white/12 px-3 py-1.5 rounded-xl border border-white/25">
               <span class="text-white">${dName}</span>
-              <span class="font-mono led-white-glow font-black">${m}분 후</span>
+              <span class="font-mono led-white-glow font-black">${timeLabel}</span>
               <span class="text-xs glass-text-soft">(${item.arvlMsg3 || '운행중'})</span>
             </span>`;
           }).join('');
         } else {
-          nextListEl.innerHTML = `<span class="glass-text-soft">후속 상행 열차 대기 중</span>`;
+          nextListEl.innerHTML = `<span class="glass-text-soft">후속 열차 대기 중</span>`;
         }
 
-        // 하행(인천 방면) 실시간 요약
         const downEl = document.getElementById('downboundSummary');
         if (liveApiState.down.length > 0) {
           downEl.textContent = liveApiState.down.slice(0, 2).map(item => {
-            const rSec = Math.max(0, Number(item.barvlDt || 0) - elapsedSinceFetch);
-            if (rSec <= 30) return '곧 도착';
-            return `${Math.max(1, Math.floor(rSec / 60))}분 후`;
+            const parsed = parseTrainArrivalEstimate(item, elapsedSinceFetch, offset);
+            if (parsed.isArriving) return parsed.label;
+            return `${Math.max(1, Math.floor(parsed.remainSec / 60))}분 후`;
           }).join(' · ');
         } else {
           downEl.textContent = '운행 정보 대기';
@@ -1573,12 +1851,12 @@
         return;
       }
 
-      // 2) API 응답 대기/운행 종료 시 내장 중동역 시간표 엔진 렌더링
+      // 2) API 응답 대기/운행 종료 시 선택 노선 기반 백업 시간표 엔진 렌더링
       modeBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-300 live-dot"></span>${liveApiState.statusNote}`;
-      subStatusEl.textContent = '부천역 방면 진입 · 시간표 기준';
+      subStatusEl.textContent = `${stationName}역 · 시간표 백업 기준`;
 
       const currentSecondsOfDay = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() - (offset * 60);
-      const { upbound, downbound } = generateJungdongTimetable(isWeekend);
+      const { upbound, downbound } = generateStationBackupTimetable(isWeekend, lineId);
 
       let upcomingUp = upbound
         .map(t => {
@@ -1609,28 +1887,28 @@
 
         if (remainSec <= 25) {
           ledDisplayHtml = `<span class="text-3xl font-black led-white-glow">곧 도착</span>`;
-          statusSub = '중동역 진입 중 · 승강장 대기';
+          statusSub = `${stationName}역 진입 중 · 승강장 대기`;
         } else {
           const mmss = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
           ledDisplayHtml = `<div class="flex items-baseline gap-2">
             ${render7SegString(mmss, 22, 40, 3.2, 3)}
             <span class="text-sm font-extrabold glass-text-soft">후</span>
           </div>`;
-          statusSub = `${mins <= 3 ? '송내역 출발' : '부개역 방면'} · ${train.timeStr} 예정`;
+          statusSub = `${mins <= 3 ? '전역 출발' : '접근 중'} · ${train.timeStr} 예정`;
         }
 
         const badgeColor = train.type.includes('급행')
           ? 'bg-rose-500/35 text-rose-100 border-rose-300/40'
-          : 'bg-line1/50 text-sky-100 border-sky-300/40';
+          : 'bg-white/15 text-white border-white/30';
 
         return `
           <div class="rounded-2xl border p-4 flex flex-col justify-between ${cardStyle}">
             <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-white/15 text-white border border-white/30">${index === 0 ? '이번 열차' : '다음 열차'}</span>
-                <span class="text-xl font-black glass-text-crisp">${train.destination}행</span>
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-white/15 text-white border border-white/30 shrink-0">${index === 0 ? '이번 열차' : '다음 열차'}</span>
+                <span class="text-xl font-black glass-text-crisp truncate">${train.destination}행</span>
               </div>
-              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${badgeColor}">${train.type}</span>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border shrink-0 ${badgeColor}">${train.type}</span>
             </div>
 
             <div class="flex items-baseline justify-between mt-3">
@@ -1670,7 +1948,7 @@
     }
 
     /*************************************************************************
-     * 7. 날씨 / 뉴스 / 출근 브리핑 위젯 렌더링
+     * 9. 날씨 / 뉴스 / 출근 브리핑 위젯 렌더링
      *************************************************************************/
     function renderWeatherWidget() {
       const w = appState.weather;
@@ -1698,7 +1976,6 @@
       document.getElementById('morningRain').textContent = `${w.morningRain}%`;
       document.getElementById('outfitGuideText').textContent = w.outfitGuide;
 
-      // 우산 필요 ON / OFF 전용 배지 업데이트
       const pill = document.getElementById('umbrellaStatusPill');
       const uIcon = document.getElementById('umbrellaIcon');
       const uBadge = document.getElementById('umbrellaStateBadge');
@@ -1779,7 +2056,7 @@
     }
 
     /*************************************************************************
-     * 8. 실시간 7-세그먼트 시계 & 1초 메인 루프
+     * 10. 실시간 7-세그먼트 시계 & 1초 메인 루프
      *************************************************************************/
     const EN_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
 
@@ -1838,6 +2115,7 @@
 
     function renderAll() {
       const now = new Date();
+      renderStationQuickDropdown();
       renderWeatherWidget();
       renderSubwayWidget(now);
       renderNewsWidget();
@@ -1845,7 +2123,7 @@
     }
 
     /*************************************************************************
-     * 9. 설정 모달 제어 및 편집 폼 바인딩
+     * 11. 설정 모달 제어 및 편집 폼 바인딩
      *************************************************************************/
     function openSettingsModal(initialTab = 'subway') {
       populateSettingsForm();
@@ -1871,8 +2149,11 @@
     }
 
     function populateSettingsForm() {
+      document.getElementById('cfgStationName').value = appState.subway.stationName || '중동';
+      document.getElementById('cfgStationLine').value = appState.subway.lineId || '1001';
       document.getElementById('cfgSubwayMode').value = appState.subway.mode;
       document.getElementById('cfgSubwayOffset').value = appState.subway.offsetMinutes;
+      document.getElementById('cfgWorkerUrl').value = appState.subway.workerUrl || DEFAULT_WORKER_URL;
       document.getElementById('cfgSeoulApiKey').value = appState.subway.apiKey || DEFAULT_SEOUL_SUBWAY_KEY;
 
       const w = appState.weather;
@@ -1940,10 +2221,14 @@
     function saveAllSettings() {
       const sceneIconMap = { sunny: '☀️', rainy: '🌧️', cloudy: '☁️', snowy: '❄️' };
       const selectedScene = document.getElementById('cfgWeatherScene').value || 'sunny';
+      const cleanedStation = (document.getElementById('cfgStationName').value || '중동').trim().replace(/역$/, '') || '중동';
 
       appState.subway = {
+        stationName: cleanedStation,
+        lineId: document.getElementById('cfgStationLine').value || '1001',
         mode: document.getElementById('cfgSubwayMode').value,
         offsetMinutes: Number(document.getElementById('cfgSubwayOffset').value) || 0,
+        workerUrl: document.getElementById('cfgWorkerUrl').value.trim() || DEFAULT_WORKER_URL,
         apiKey: document.getElementById('cfgSeoulApiKey').value.trim() || DEFAULT_SEOUL_SUBWAY_KEY
       };
 
@@ -1986,11 +2271,14 @@
       appState.alarm.enabled = document.getElementById('cfgAlarmEnabled').value === 'true';
       appState.alarm.time = document.getElementById('cfgAlarmTime').value || '07:00';
 
+      liveApiState.connected = false;
+      liveApiState.statusNote = `${cleanedStation}역 실시간 조회 중...`;
+
       persistState();
-      fetchSeoulSubwayAPI(false);
       renderAll();
+      fetchSeoulSubwayAPI(false);
       closeSettingsModal();
-      showToast('✅ 모든 브리핑 보드 설정이 저장되었습니다.');
+      showToast(`✅ '${cleanedStation}역' 설정 및 모든 브리핑 보드 설정이 적용되었습니다.`);
     }
 
     function resetAllDefaults() {
@@ -2000,7 +2288,7 @@
       renderAll();
       fetchLiveWeather(false);
       fetchSeoulSubwayAPI(false);
-      showToast('기본 초기 설정(발급된 중동역 API 키 포함)으로 복원되었습니다.');
+      showToast('기본 초기 설정(1호선 중동역 · 발급 API 키 포함)으로 복원되었습니다.');
     }
 
     let toastTimer = null;
@@ -2015,7 +2303,7 @@
     }
 
     /*************************************************************************
-     * 10. 즉시 초기화
+     * 12. 즉시 초기화
      *************************************************************************/
     function initDashboard() {
       scaleTvStage();
