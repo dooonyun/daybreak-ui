@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Morning Briefing Board</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Pretendard & JetBrains Mono 폰트 -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', 'Noto Sans KR', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            smokyBase: '#2D2B28',
+            acrylicDark: '#3A3631',
+            line1: '#3B82F6',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* 짙은 웜 차콜·스모키 아크릴 배경 및 16:9 TV 노스크롤 */
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #24221F;
+      color: #FFFFFF;
+      font-family: 'Pretendard', 'Noto Sans KR', sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* 1920x1080 고정 16:9 비례 스케일링 스테이지 (미리보기 & 전체화면 100% 동일 레이아웃 보장) */
+    #tvStage {
+      width: 1920px;
+      height: 1080px;
+      transform-origin: center center;
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(135deg, #2D2B28 0%, #3E3A34 50%, #47423B 100%);
+      transition: background 1.2s ease;
+    }
+
+    /* 날씨별 전체 배경 톤 */
+    #tvStage.theme-sunny {
+      background: linear-gradient(135deg, #2D2B28 0%, #3C3934 48%, #47423B 100%);
+    }
+    #tvStage.theme-rainy {
+      background: linear-gradient(145deg, #22262B 0%, #2C3239 55%, #343A42 100%);
+    }
+    #tvStage.theme-cloudy {
+      background: linear-gradient(135deg, #2B2B2C 0%, #363638 55%, #414144 100%);
+    }
+    #tvStage.theme-snowy {
+      background: linear-gradient(135deg, #262B33 0%, #313844 50%, #3B4352 100%);
+    }
+
+    /* 다크 스모키 아크릴 프로스트 글래스 카드 */
+    .glass-acrylic-card {
+      position: relative;
+      border-radius: 30px;
+      background: linear-gradient(
+        145deg,
+        rgba(56, 53, 49, 0.78) 0%,
+        rgba(42, 40, 37, 0.74) 55%,
+        rgba(35, 33, 30, 0.80) 100%
+      );
+      backdrop-filter: blur(26px) saturate(120%);
+      -webkit-backdrop-filter: blur(26px) saturate(120%);
+      border: 2px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        -12px 18px 36px -8px rgba(0, 0, 0, 0.52),
+        0 6px 16px rgba(0, 0, 0, 0.35),
+        inset 0 0 0 2px rgba(255, 255, 255, 0.08),
+        inset 0 2px 3px rgba(255, 255, 255, 0.22),
+        inset -2px -3px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 아크릴 표면 좌측 상단 매끈한 윤기 반사 광택 */
+    .glass-acrylic-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 28px;
+      background: linear-gradient(
+        130deg,
+        rgba(255, 255, 255, 0.13) 0%,
+        rgba(255, 255, 255, 0.03) 34%,
+        transparent 62%
+      );
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    /* 내부 서브 스모키 아크릴 포켓 */
+    .glass-inner-pocket {
+      background: rgba(24, 23, 21, 0.46);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow:
+        inset 0 1px 2px rgba(255, 255, 255, 0.10),
+        0 3px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 순백색 LED 투과 발광 텍스트 */
+    .led-white-glow {
+      color: #FFFFFF;
+      text-shadow:
+        0 0 14px rgba(255, 255, 255, 0.72),
+        0 0 28px rgba(255, 255, 255, 0.32),
+        0 2px 4px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-text-crisp {
+      color: #FFFFFF;
+      text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+    }
+
+    .glass-text-soft {
+      color: rgba(255, 255, 255, 0.78);
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+    }
+
+    /* 우산 필요 ON 점등 글로우 */
+    .umbrella-on-glow {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.42), rgba(56, 189, 248, 0.28));
+      border-color: rgba(125, 211, 252, 0.85);
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.45), inset 0 1px 2px rgba(255, 255, 255, 0.4);
+    }
+
+    /* 7-세그먼트 SVG 숫자 스타일 */
+    .seg-on {
+      fill: #FFFFFF;
+      filter: drop-shadow(0 0 5px rgba(255, 255, 255, 0.85));
+    }
+    .seg-off {
+      fill: rgba(255, 255, 255, 0.065);
+    }
+
+    /* 라이브 펄스 도트 */
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: livePulse 1.8s infinite;
+    }
+
+    /* 뉴스 포커스 전환 */
+    .news-item {
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .news-item.active {
+      background: rgba(255, 255, 255, 0.18);
+      border-color: rgba(255, 255, 255, 0.58);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.32);
+      transform: translateX(5px);
+    }
+
+    /* 커스텀 스크롤바 (설정 모달 전용) */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(35, 33, 30, 0.6);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(160, 154, 145, 0.5);
+      border-radius: 9999px;
+    }
+
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid #FFFFFF;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1920x1080 고정 비율 스테이지 -->
+  <div id="tvStage" class="theme-sunny flex flex-col justify-between p-7 gap-5">
+
+    <!-- 전체 배경 은은한 앰비언트 글로우 -->
+    <div id="globalAmbientGlow" class="pointer-events-none absolute inset-0 overflow-hidden z-0">
+      <div class="absolute -top-32 left-1/2 -translate-x-1/2 w-[900px] h-[360px] rounded-full bg-white/[0.04] blur-[110px]"></div>
+      <div class="absolute -bottom-40 -left-24 w-[700px] h-[500px] rounded-full bg-sky-400/[0.05] blur-[130px]"></div>
+      <div class="absolute -bottom-40 -right-24 w-[700px] h-[500px] rounded-full bg-amber-300/[0.04] blur-[130px]"></div>
+    </div>
+
+    <!-- 1. 상단 바: 좌측 타이틀/알람 + [중앙 대형 LED 시계 모듈] + 우측 날씨전환/설정 -->
+    <header class="relative z-10 grid grid-cols-12 items-center gap-4 shrink-0">
+      <!-- 좌측 영역 (3컬럼): 브리핑 보드 타이틀 & 알람 상태 -->
+      <div class="col-span-3 flex flex-col items-start gap-2.5 pl-1">
+        <span class="text-xl font-black tracking-[0.18em] uppercase led-white-glow">
+          MORNING BRIEFING
+        </span>
+        <div class="flex items-center gap-2.5">
+          <span id="alarmBadge" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-sm font-extrabold bg-white/12 backdrop-blur-md text-white border border-white/25 shadow-sm">
+            ⏰ 알람 07:00
+          </span>
+          <button onclick="playMorningChime(true)" title="모닝 알람 사운드 테스트" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/12 hover:bg-white/22 backdrop-blur-md border border-white/25 text-white text-sm font-extrabold transition cursor-pointer">
+            <span>🔔</span>
+            <span>알람 테스트</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 중앙 영역 (6컬럼): 독립된 대형 LED 디지털 시계 카드 (요일·월/일 + 시:분 + 초) -->
+      <div class="col-span-6 flex justify-center">
+        <div class="glass-acrylic-card px-9 py-4 flex items-center justify-between gap-8 min-w-[780px]">
+          <!-- 좌측: 요일 및 월/일 7-세그먼트 LED -->
+          <div class="relative z-10 flex flex-col items-start gap-1.5 border-r border-white/15 pr-7">
+            <span class="text-xs font-extrabold tracking-widest uppercase glass-text-soft">DATE · TODAY</span>
+            <div id="dateLedBox" class="flex items-center"></div>
+          </div>
+
+          <!-- 우측: AM/PM + 대형 HH:MM + SS 초 7-세그먼트 LED -->
+          <div class="relative z-10 flex items-end gap-4">
+            <div class="flex flex-col justify-start self-start mt-1.5">
+              <span id="clockAmPmEn" class="font-mono text-xl font-black tracking-widest led-white-glow">AM</span>
+              <span id="clockAmPmKo" class="text-xs font-bold glass-text-soft">오전</span>
+            </div>
+            <div id="mainClockLed" class="flex items-center"></div>
+            <div id="secClockLed" class="flex items-center mb-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 우측 영역 (3컬럼): 날씨 배경 빠른 전환 + 설정 버튼 -->
+      <div class="col-span-3 flex flex-col items-end gap-2.5 pr-1">
+        <div class="flex items-center gap-1.5 bg-white/10 backdrop-blur-md border border-white/25 rounded-2xl p-1.5">
+          <button onclick="quickSwitchWeatherScene('sunny')" id="sceneBtn-sunny" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">☀️ 맑음</button>
+          <button onclick="quickSwitchWeatherScene('rainy')" id="sceneBtn-rainy" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">🌧️ 비</button>
+          <button onclick="quickSwitchWeatherScene('cloudy')" id="sceneBtn-cloudy" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">☁️ 흐림</button>
+          <button onclick="quickSwitchWeatherScene('snowy')" id="sceneBtn-snowy" class="scene-pill px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer">❄️ 눈</button>
+        </div>
+
+        <button onclick="openSettingsModal('subway')" title="브리핑 보드 설정" class="flex items-center gap-2 px-5 py-2 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-md border border-white/30 text-white text-sm font-extrabold shadow-sm transition cursor-pointer">
+          <span>⚙️</span>
+          <span>설정</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 2. 메인 2x2 아크릴 글래스 그리드 -->
+    <main class="relative z-10 grid grid-cols-12 grid-rows-2 gap-5 flex-1 min-h-0">
+
+      <!-- [위젯 1: 좌측 상단] 전용 날씨 위젯 (실사풍 움직이는 하늘 + 우산 필요 ON/OFF 인디케이터) -->
+      <section id="weatherCard" class="col-span-5 row-span-1 glass-acrylic-card p-6 flex flex-col justify-between overflow-hidden">
+        <!-- 날씨 카드 내부 실사풍 애니메이션 하늘 캔버스 -->
+        <canvas id="weatherBoxCanvas" class="pointer-events-none absolute inset-0 w-full h-full rounded-[28px] opacity-60 transition-opacity duration-700 z-0"></canvas>
+        <!-- 텍스트 가독성을 위한 은은한 다크 비네팅 스크림 -->
+        <div id="weatherScrimOverlay" class="pointer-events-none absolute inset-0 rounded-[28px] bg-gradient-to-t from-black/62 via-black/28 to-black/38 z-[1]"></div>
+
+        <!-- 상단: 위젯 타이틀 · 지역 · 우산 필요 ON/OFF 전용 배지 -->
+        <div class="relative z-10 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <span class="text-2xl drop-shadow" id="weatherIconBox">☀️</span>
+            <h2 class="text-xl font-black led-white-glow tracking-tight">오늘의 날씨</h2>
+            <span id="weatherLocation" class="text-xs font-bold px-3 py-1 rounded-full bg-black/35 backdrop-blur-md text-white border border-white/25">
+              부천시 중동역 일대
+            </span>
+          </div>
+
+          <!-- 우산 필요 ON / OFF 전용 배지 (클릭 시 수동 토글 가능) -->
+          <button id="umbrellaStatusPill" onclick="toggleUmbrellaManual()" title="클릭하여 우산 필요 상태 수동 전환" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md transition cursor-pointer bg-black/40 border-white/25">
+            <span id="umbrellaIcon" class="text-base opacity-60">☂️</span>
+            <span class="text-xs font-extrabold tracking-wide text-white/80">우산</span>
+            <span id="umbrellaStateBadge" class="font-mono text-xs font-black px-2 py-0.5 rounded-full bg-white/15 text-white/75">OFF</span>
+          </button>
+        </div>
+
+        <!-- 중단: 7-세그먼트 현재 기온(°C) + 습도(%) + 날씨 상태 & 최저/최고 & 미세먼지 -->
+        <div class="relative z-10 flex items-center justify-between my-1 px-1">
+          <!-- 좌측: 대형 LED 기온 & 습도 -->
+          <div class="flex items-center gap-6">
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-extrabold tracking-wider glass-text-soft">현재 기온</span>
+              <div id="tempLedBox" class="flex items-center"></div>
+            </div>
+            <div class="h-12 w-[1px] bg-white/25"></div>
+            <div class="flex flex-col gap-1">
+              <span class="text-xs font-extrabold tracking-wider glass-text-soft">현재 습도</span>
+              <div id="humidityLedBox" class="flex items-center"></div>
+            </div>
+          </div>
+
+          <!-- 우측: 날씨 상태 · 최저/최고 · 미세먼지 -->
+          <div class="flex flex-col items-end gap-2">
+            <div class="bg-black/35 backdrop-blur-md border border-white/25 rounded-2xl px-4 py-2 text-right">
+              <div class="flex items-center justify-end gap-2">
+                <span id="weatherSourceTag" class="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/30 text-emerald-200 border border-emerald-300/30">LIVE</span>
+                <span id="weatherCondition" class="text-lg font-black led-white-glow">맑고 쾌청한 하늘</span>
+              </div>
+              <div class="text-xs font-bold glass-text-soft mt-0.5">
+                체감 <strong id="weatherFeels" class="text-white">-3°</strong> · 최저 <strong id="weatherMin" class="text-sky-200">-4°</strong> / 최고 <strong id="weatherMax" class="text-amber-200">5°</strong>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-extrabold">
+              <span class="bg-black/35 backdrop-blur-md border border-white/25 px-2.5 py-1 rounded-xl text-white">미세 <strong id="pm10Badge" class="text-emerald-300">좋음</strong></span>
+              <span class="bg-black/35 backdrop-blur-md border border-white/25 px-2.5 py-1 rounded-xl text-white">초미세 <strong id="pm25Badge" class="text-emerald-300">좋음</strong></span>
+              <span class="bg-black/35 backdrop-blur-md border border-white/25 px-2.5 py-1 rounded-xl text-white">최대강수 <strong id="morningRain" class="text-sky-200">0%</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 하단: 우산 & 외출 한줄 안내 -->
+        <div class="relative z-10 bg-black/42 backdrop-blur-md border border-white/25 rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="umbrellaGuideTag" class="px-2.5 py-0.5 rounded-lg bg-white/20 border border-white/35 text-white text-xs font-black shrink-0">우산 불필요</span>
+            <p id="outfitGuideText" class="text-sm font-bold glass-text-crisp truncate">
+              하루 중 비 예보 없음 · 두꺼운 겉옷 착용 권장
+            </p>
+          </div>
+          <button onclick="openSettingsModal('weather')" class="text-xs font-bold text-white/80 hover:text-white shrink-0 underline cursor-pointer">
+            수정
+          </button>
+        </div>
+      </section>
+
+      <!-- [위젯 2: 우측 상단] 지하철 1호선 실시간 도착 정보 - 중동역 기준 (서울방향) -->
+      <section class="col-span-7 row-span-1 glass-acrylic-card p-6 flex flex-col justify-between overflow-hidden">
+        <div class="relative z-10 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-full bg-line1 border-2 border-white/80 flex items-center justify-center font-mono text-xl font-black text-white shadow-md">
+              1
+            </div>
+            <div class="flex items-center gap-2.5">
+              <h2 class="text-2xl font-black led-white-glow tracking-tight">중동역 실시간 열차</h2>
+              <span class="px-3 py-1 rounded-full text-xs font-bold bg-white/12 text-white border border-white/25">
+                경인선 · <span id="dayTypeLabel">평일 출근 시간표</span>
+              </span>
+              <span id="subwayModeBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-white/12 text-white border border-white/25">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 live-dot"></span>
+                서울열린데이터 API 연동중
+              </span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button onclick="fetchSeoulSubwayAPI(true)" title="지금 즉시 실시간 열차 정보 새로고침" class="text-xs font-bold text-white/90 hover:text-white bg-white/12 hover:bg-white/22 border border-white/25 px-3 py-1.5 rounded-xl transition cursor-pointer">
+              🔄 새로고침
+            </button>
+            <button onclick="openSettingsModal('subway')" class="text-xs font-bold text-white/90 hover:text-white bg-white/12 hover:bg-white/22 border border-white/25 px-3.5 py-1.5 rounded-xl transition cursor-pointer">
+              API/시간표 설정
+            </button>
+          </div>
+        </div>
+
+        <!-- 상행선(서울·용산·청량리·소요산 방면) 핵심 대형 LED 카드 2개 -->
+        <div class="relative z-10 my-1">
+          <div class="flex items-center justify-between mb-2.5">
+            <div class="flex items-center gap-2.5">
+              <span class="px-2.5 py-0.5 rounded-lg bg-line1 border border-white/40 text-white text-xs font-extrabold">상행선 주방향</span>
+              <span class="text-base font-extrabold glass-text-crisp">서울 · 용산 · 청량리 · 소요산 방면</span>
+            </div>
+            <span id="subwaySubStatus" class="text-xs glass-text-soft font-semibold">부천역 방면 진입</span>
+          </div>
+
+          <div id="upboundContainer" class="grid grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- 하단: 다음 상행 열차 예고 + 인천 방면(하행선) 보조 표시 -->
+        <div class="relative z-10 grid grid-cols-12 gap-3.5 pt-1">
+          <div class="col-span-7 glass-inner-pocket rounded-2xl px-4 py-2.5 flex items-center justify-between">
+            <span class="text-xs font-extrabold glass-text-soft shrink-0 mr-2">다음 상행</span>
+            <div id="upboundNextList" class="flex items-center gap-2 overflow-hidden text-sm font-bold text-white"></div>
+          </div>
+
+          <div class="col-span-5 glass-inner-pocket rounded-2xl px-4 py-2.5 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-white/15 border border-white/25 text-white text-xs font-bold">하행</span>
+              <span class="text-xs font-bold glass-text-crisp">인천·동인천</span>
+            </div>
+            <div id="downboundSummary" class="font-mono text-sm font-extrabold led-white-glow">
+              3분 후 · 11분 후
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- [위젯 3: 좌측 하단] 오늘의 주요 뉴스 브리핑 -->
+      <section class="col-span-5 row-span-1 glass-acrylic-card p-6 flex flex-col justify-between overflow-hidden">
+        <div class="relative z-10 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-white live-dot"></span>
+            <h2 class="text-xl font-extrabold led-white-glow tracking-tight">오늘의 주요 뉴스 브리핑</h2>
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white/12 text-white border border-white/25">
+              자동 순환
+            </span>
+          </div>
+          <button onclick="openSettingsModal('news')" class="text-xs font-bold text-white/90 hover:text-white px-3 py-1.5 rounded-xl bg-white/12 hover:bg-white/22 border border-white/25 transition cursor-pointer">
+            뉴스 편집
+          </button>
+        </div>
+
+        <!-- 현재 포커스된 뉴스 대형 하이라이트 티커 박스 -->
+        <div class="relative z-10 bg-white/14 border border-white/35 rounded-2xl p-3.5 my-1.5 overflow-hidden shadow-sm">
+          <div class="flex items-center justify-between mb-1">
+            <span id="featuredNewsCategory" class="text-xs font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-white/20 border border-white/35 text-white">
+              경제 · 금융
+            </span>
+            <span id="featuredNewsCounter" class="font-mono text-xs glass-text-crisp font-extrabold">1 / 4</span>
+          </div>
+          <h3 id="featuredNewsTitle" class="text-lg font-black led-white-glow leading-snug line-clamp-1">
+            원·달러 환율 안정세 속 코스피 외국인 순매수 유입 주목
+          </h3>
+          <p id="featuredNewsSummary" class="text-sm glass-text-soft font-medium mt-1 line-clamp-1">
+            미 국채 금리 진정과 수출 실적 개선 기대감에 장 초반 완만한 상승 흐름 전망
+          </p>
+          <div class="absolute bottom-0 left-0 h-1 bg-white transition-all duration-300 rounded-full" id="newsProgressBar" style="width: 25%;"></div>
+        </div>
+
+        <!-- 뉴스 헤드라인 리스트 -->
+        <div id="newsListContainer" class="relative z-10 flex flex-col gap-2 overflow-hidden"></div>
+      </section>
+
+      <!-- [위젯 4: 우측 하단] 출근 브리핑 & 오늘의 한마디 (스케줄/체크리스트 대체 위젯) -->
+      <section class="col-span-7 row-span-1 glass-acrylic-card p-6 flex flex-col justify-between overflow-hidden">
+        <div class="relative z-10 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+            <h2 class="text-xl font-extrabold led-white-glow tracking-tight">출근길 교통·생활 브리핑 & 오늘의 한마디</h2>
+          </div>
+          <button onclick="openSettingsModal('briefing')" class="text-xs font-bold text-white/90 hover:text-white px-3.5 py-1.5 rounded-xl bg-white/12 hover:bg-white/22 border border-white/25 transition cursor-pointer">
+            브리핑 편집
+          </button>
+        </div>
+
+        <!-- 상단 2열 요약 카드: 도로·대중교통 흐름 & 추천 복장/컨디션 팁 -->
+        <div class="relative z-10 grid grid-cols-2 gap-4 my-2">
+          <!-- 좌측: 출근길 교통·노선 요약 -->
+          <div class="glass-inner-pocket rounded-2xl p-4 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-sky-200">
+                <span>🚦</span> 출근길 교통 · 대중교통 흐름
+              </span>
+              <span id="commuteStatusBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-300/35">
+                원활 · 정상운행
+              </span>
+            </div>
+            <p id="commuteTrafficText" class="text-base font-bold glass-text-crisp leading-relaxed">
+              1호선 경인선 상행 열차 정상 배차 중이며, 경인로·외곽순환도로 서울 방면 지체는 보통 수준입니다.
+            </p>
+          </div>
+
+          <!-- 우측: 오늘의 추천 복장 & 컨디션 팁 -->
+          <div class="glass-inner-pocket rounded-2xl p-4 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-200">
+                <span>🧥</span> 오늘의 추천 복장 · 컨디션 팁
+              </span>
+              <span id="umbrellaSummaryChip" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25">
+                우산 OFF
+              </span>
+            </div>
+            <p id="commuteOutfitText" class="text-base font-bold glass-text-crisp leading-relaxed">
+              일교차가 큰 날씨입니다. 보온성이 좋은 아우터와 얇은 이너를 겹쳐 입고 따뜻한 물 한 잔으로 하루를 시작하세요.
+            </p>
+          </div>
+        </div>
+
+        <!-- 하단: 오늘의 영감 한마디 배너 -->
+        <div class="relative z-10 bg-white/12 border border-white/30 rounded-2xl px-5 py-3.5 flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5 min-w-0">
+            <span class="px-2.5 py-1 rounded-lg bg-white/20 border border-white/35 text-white text-xs font-black shrink-0">TODAY'S QUOTE</span>
+            <p id="dailyQuoteText" class="text-base font-extrabold led-white-glow truncate">
+              “오늘 아침의 차분한 준비가 하루 전체의 여유와 집중력을 만듭니다.”
+            </p>
+          </div>
+          <span id="dailyQuoteAuthor" class="text-xs font-bold glass-text-soft shrink-0">— Morning Briefing</span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 토스트 메시지 -->
+  <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-4">
+    <div class="bg-stone-900/95 backdrop-blur-md border border-white/40 text-white px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 text-sm font-bold">
+      <span class="w-2.5 h-2.5 rounded-full bg-white"></span>
+      <span id="toastMessage">설정이 저장되었습니다.</span>
+    </div>
+  </div>
+
+  <!-- 통합 설정 모달 -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/55 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-[#F4EFE6] border-2 border-white rounded-3xl w-full max-w-4xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden text-stone-800">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-300/80 bg-white/70">
+        <div class="flex items-center gap-3">
+          <span class="text-xl">⚙️</span>
+          <h3 class="text-xl font-black text-stone-800">모닝 브리핑 보드 맞춤 설정</h3>
+        </div>
+        <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 flex items-center justify-center font-bold cursor-pointer">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex gap-1.5 px-6 pt-3 bg-stone-200/50 border-b border-stone-300/70 overflow-x-auto">
+        <button data-tab="subway" onclick="switchSettingsTab('subway')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">1호선 중동역 API</button>
+        <button data-tab="weather" onclick="switchSettingsTab('weather')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">날씨 · 우산 · 배경</button>
+        <button data-tab="news" onclick="switchSettingsTab('news')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">주요 뉴스</button>
+        <button data-tab="briefing" onclick="switchSettingsTab('briefing')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">출근 브리핑 · 문구</button>
+        <button data-tab="general" onclick="switchSettingsTab('general')" class="settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold transition cursor-pointer">알람 · 초기화</button>
+      </div>
+
+      <div class="p-6 overflow-y-auto custom-scroll flex-1 space-y-5 text-sm">
+        <!-- 탭 1: 1호선 중동역 실시간/시간표 설정 -->
+        <div id="tab-subway" class="tab-panel space-y-4">
+          <div class="bg-white/85 border border-white rounded-2xl p-4 space-y-3 shadow-2xs">
+            <div class="flex items-center justify-between">
+              <h4 class="text-base font-extrabold text-stone-800">🚇 1호선 중동역 실시간 도착 정보 API 연동</h4>
+              <span id="modalApiStatusBadge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">인증키 등록됨</span>
+            </div>
+            <p class="text-xs text-stone-600 leading-relaxed">
+              발급받으신 서울열린데이터광장 인증키(<strong>576552475773696e31303543686e5146</strong>)가 기본 등록되어 있습니다.
+              신규 발급 직후에는 시스템 반영까지 최대 1시간 정도 소요될 수 있으며, 수신 전까지는 중동역 자동 시간표 엔진이 빈틈없이 카운트다운을 표시합니다.
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">동작 모드</label>
+                <select id="cfgSubwayMode" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-bold">
+                  <option value="api">서울열린데이터광장 실시간 API 우선 (실패 시 자동 시간표 백업)</option>
+                  <option value="timetable">내장 중동역 평일/주말 자동 시간표 엔진 전용</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">시간 오프셋 보정 (분 단위)</label>
+                <input type="number" id="cfgSubwayOffset" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-mono font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">서울열린데이터광장 실시간 도착정보 API 인증키</label>
+              <input type="text" id="cfgSeoulApiKey" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-mono text-xs font-bold" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 탭 2: 날씨 · 우산 · 배경테마 설정 -->
+        <div id="tab-weather" class="tab-panel hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-white/85 border border-white rounded-2xl p-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-extrabold text-stone-800 mr-1">날씨 시뮬레이션:</span>
+              <button type="button" onclick="applyWeatherPreset('sunny')" class="px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-xs font-extrabold text-amber-900 cursor-pointer">☀️ 맑음 (우산 OFF)</button>
+              <button type="button" onclick="applyWeatherPreset('rainy')" class="px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-xs font-extrabold text-sky-900 cursor-pointer">🌧️ 비 (우산 ON)</button>
+              <button type="button" onclick="applyWeatherPreset('cloudy')" class="px-3 py-1.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-xs font-extrabold text-stone-800 cursor-pointer">☁️ 흐림</button>
+              <button type="button" onclick="applyWeatherPreset('snowy')" class="px-3 py-1.5 rounded-xl bg-blue-100 hover:bg-blue-200 text-xs font-extrabold text-blue-900 cursor-pointer">❄️ 눈 (우산 ON)</button>
+            </div>
+            <button type="button" onclick="fetchLiveWeather(true)" class="px-3 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-extrabold cursor-pointer">
+              🌐 중동역 실시간 기상 동기화
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">기준 지역명</label>
+              <input type="text" id="cfgWeatherLoc" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">배경 하늘 모드</label>
+              <select id="cfgWeatherScene" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-bold">
+                <option value="sunny">☀️ 맑음 (햇살 · 맑은 하늘)</option>
+                <option value="rainy">🌧️ 비 (유리창 물방울 효과)</option>
+                <option value="cloudy">☁️ 흐림 (구름층)</option>
+                <option value="snowy">❄️ 눈 (눈송이)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">우산 필요 표시 (ON/OFF)</label>
+              <select id="cfgUmbrellaNeeded" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-bold">
+                <option value="false">OFF (비 예보 없음 · 불필요)</option>
+                <option value="true">ON (비/눈 예보 있음 · 지참 필요)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">날씨 상태 텍스트</label>
+              <input type="text" id="cfgWeatherCond" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">현재 기온 (℃)</label>
+              <input type="number" id="cfgWeatherTemp" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">현재 습도 (%)</label>
+              <input type="number" id="cfgWeatherHumidity" min="0" max="100" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">최저 / 최고 기온 (℃)</label>
+              <div class="grid grid-cols-2 gap-1.5">
+                <input type="number" id="cfgWeatherMin" class="bg-white border border-stone-300 rounded-xl px-2 py-2 text-stone-800 font-mono text-center font-bold" />
+                <input type="number" id="cfgWeatherMax" class="bg-white border border-stone-300 rounded-xl px-2 py-2 text-stone-800 font-mono text-center font-bold" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">일 최대 강수확률 (%)</label>
+              <input type="number" id="cfgRainM" min="0" max="100" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-mono font-bold" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">우산 및 외출 한줄 안내</label>
+            <input type="text" id="cfgOutfitGuide" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-semibold" />
+          </div>
+        </div>
+
+        <!-- 탭 3: 주요 뉴스 편집 -->
+        <div id="tab-news" class="tab-panel hidden space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-stone-600">브리핑 뉴스 목록 (최대 5건 권장 · 한 줄씩 편집)</span>
+            <button type="button" onclick="addNewsInputRow()" class="px-3 py-1.5 rounded-xl bg-stone-800 text-white text-xs font-bold cursor-pointer">+ 뉴스 추가</button>
+          </div>
+          <div id="cfgNewsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- 탭 4: 출근 브리핑 · 한마디 편집 -->
+        <div id="tab-briefing" class="tab-panel hidden space-y-4">
+          <div class="bg-white/85 border border-white rounded-2xl p-4 space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">출근길 교통 · 대중교통 흐름 요약</label>
+              <input type="text" id="cfgCommuteTraffic" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-semibold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-stone-600 mb-1">오늘의 추천 복장 · 컨디션 팁</label>
+              <input type="text" id="cfgCommuteOutfit" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-semibold" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-stone-600 mb-1">오늘의 한마디 문구</label>
+                <input type="text" id="cfgDailyQuote" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1">출처 / 표기</label>
+                <input type="text" id="cfgDailyAuthor" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2 text-stone-800 font-semibold" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 탭 5: 알람 · 기본 설정 -->
+        <div id="tab-general" class="tab-panel hidden space-y-4">
+          <div class="bg-white/85 border border-white rounded-2xl p-4 space-y-4 shadow-2xs">
+            <h4 class="text-base font-extrabold text-stone-800">⏰ 모닝 알람 차임벨 자동 재생</h4>
+            <p class="text-xs text-stone-600">TV 브라우저가 열려 있는 상태에서 지정한 시각이 되면 맑은 모닝 차임벨을 자동으로 울립니다.</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1.5">알람 활성화</label>
+                <select id="cfgAlarmEnabled" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-bold">
+                  <option value="true">켜짐 (지정 시각 자동 울림)</option>
+                  <option value="false">꺼짐</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-stone-600 mb-1.5">알람 울림 시각 (24시간제)</label>
+                <input type="time" id="cfgAlarmTime" class="w-full bg-white border border-stone-300 rounded-xl px-3 py-2.5 text-stone-800 font-mono font-bold" />
+              </div>
+              <div>
+                <button type="button" onclick="playMorningChime(true)" class="w-full py-2.5 px-4 rounded-xl bg-stone-800 hover:bg-stone-700 text-white font-extrabold transition cursor-pointer">
+                  🔔 지금 알람 소리 미리듣기
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-white/85 border border-white rounded-2xl p-4 flex items-center justify-between shadow-2xs">
+            <div>
+              <h4 class="text-base font-extrabold text-rose-700">전체 데이터 초기값 복원</h4>
+              <p class="text-xs text-stone-600 mt-0.5">사용자 편집 내용을 기본값(발급된 중동역 API 키 포함)으로 되돌립니다.</p>
+            </div>
+            <button type="button" onclick="resetAllDefaults()" class="px-4 py-2 rounded-xl bg-rose-100 hover:bg-rose-200 border border-rose-300 text-rose-800 font-bold cursor-pointer">
+              초기화 실행
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-3 px-6 py-4 border-t border-stone-300/80 bg-white/70">
+        <button onclick="closeSettingsModal()" class="px-5 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 font-bold cursor-pointer">
+          취소
+        </button>
+        <button onclick="saveAllSettings()" class="px-6 py-2.5 rounded-xl bg-stone-800 hover:bg-stone-700 text-white font-black shadow-md cursor-pointer">
+          저장 및 대시보드 적용
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /*************************************************************************
+     * 0. 1920x1080 스테이지 비례 스케일링 엔진 (미리보기 & 전체화면 완벽 동기화)
+     *************************************************************************/
+    function scaleTvStage() {
+      const stage = document.getElementById('tvStage');
+      if (!stage) return;
+      const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = `scale(${scale})`;
+    }
+
+    /*************************************************************************
+     * 1. 둥근 모서리 7-세그먼트 SVG LED 렌더러
+     *************************************************************************/
+    const SEG_MAP = {
+      '0': [1,1,1,1,1,1,0],
+      '1': [0,1,1,0,0,0,0],
+      '2': [1,1,0,1,1,0,1],
+      '3': [1,1,1,1,0,0,1],
+      '4': [0,1,1,0,0,1,1],
+      '5': [1,0,1,1,0,1,1],
+      '6': [1,0,1,1,1,1,1],
+      '7': [1,1,1,0,0,0,0],
+      '8': [1,1,1,1,1,1,1],
+      '9': [1,1,1,1,0,1,1],
+      '-': [0,0,0,0,0,0,1],
+      ' ': [0,0,0,0,0,0,0],
+      'S': [1,0,1,1,0,1,1],
+      'M': [1,1,1,0,1,1,0],
+      'T': [0,0,0,1,1,1,1],
+      'U': [0,1,1,1,1,1,0],
+      'W': [0,1,1,1,1,1,0],
+      'E': [1,0,0,1,1,1,1],
+      'H': [0,1,1,0,1,1,1],
+      'F': [1,0,0,0,1,1,1],
+      'R': [0,0,0,0,1,0,1],
+      'I': [0,1,1,0,0,0,0],
+      'A': [1,1,1,0,1,1,1],
+      'N': [0,0,1,0,1,0,1],
+      'O': [1,1,1,1,1,1,0]
+    };
+
+    function render7SegChar(ch, w, h, stroke) {
+      if (ch === ':') {
+        const r = Math.max(2.2, stroke * 0.65);
+        return `<svg width="${Math.round(w * 0.42)}" height="${h}" viewBox="0 0 16 60" class="shrink-0">
+          <circle cx="8" cy="20" r="${r * 1.4}" class="seg-on"/>
+          <circle cx="8" cy="40" r="${r * 1.4}" class="seg-on"/>
+        </svg>`;
+      }
+      if (ch === '/') {
+        return `<svg width="${Math.round(w * 0.65)}" height="${h}" viewBox="0 0 24 60" class="shrink-0">
+          <line x1="19" y1="6" x2="5" y2="54" stroke="#FFFFFF" stroke-width="${stroke * 1.5}" stroke-linecap="round" style="filter: drop-shadow(0 0 4px rgba(255,255,255,0.65));"/>
+        </svg>`;
+      }
+      if (ch === '°') {
+        return `<svg width="${Math.round(w * 0.55)}" height="${h}" viewBox="0 0 22 60" class="shrink-0">
+          <circle cx="10" cy="12" r="4.5" fill="none" stroke="#FFFFFF" stroke-width="2.8" style="filter: drop-shadow(0 0 4px rgba(255,255,255,0.65));"/>
+        </svg>`;
+      }
+      if (ch === 'C') {
+        return `<svg width="${Math.round(w * 0.65)}" height="${h}" viewBox="0 0 26 60" class="shrink-0">
+          <path d="M 20 18 A 9 9 0 1 0 20 34" fill="none" stroke="#FFFFFF" stroke-width="3.0" stroke-linecap="round" style="filter: drop-shadow(0 0 4px rgba(255,255,255,0.65));"/>
+        </svg>`;
+      }
+      if (ch === '%') {
+        return `<svg width="${Math.round(w * 0.85)}" height="${h}" viewBox="0 0 34 60" class="shrink-0">
+          <circle cx="9" cy="16" r="4.2" fill="none" stroke="#FFFFFF" stroke-width="2.7" style="filter: drop-shadow(0 0 4px rgba(255,255,255,0.65));"/>
+          <line x1="27" y1="11" x2="7" y2="49" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" style="filter: drop-shadow(0 0 4px rgba(255,255,255,0.65));"/>
+          <circle cx="25" cy="44" r="4.2" fill="none" stroke="#FFFFFF" stroke-width="2.7" style="filter: drop-shadow(0 0 4px rgba(255,255,255,0.65));"/>
+        </svg>`;
+      }
+
+      const s = SEG_MAP[ch.toUpperCase()] || [0,0,0,0,0,0,0];
+      const t = stroke;
+      const pad = 3;
+      const W = 36;
+      const H = 64;
+      const mid = H / 2;
+      const segs = [
+        { x: pad + t * 0.5, y: pad, w: W - pad * 2 - t, h: t, on: s[0] },
+        { x: W - pad - t, y: pad + t * 0.5, w: t, h: mid - pad - t * 0.7, on: s[1] },
+        { x: W - pad - t, y: mid + t * 0.2, w: t, h: mid - pad - t * 0.7, on: s[2] },
+        { x: pad + t * 0.5, y: H - pad - t, w: W - pad * 2 - t, h: t, on: s[3] },
+        { x: pad, y: mid + t * 0.2, w: t, h: mid - pad - t * 0.7, on: s[4] },
+        { x: pad, y: pad + t * 0.5, w: t, h: mid - pad - t * 0.7, on: s[5] },
+        { x: pad + t * 0.5, y: mid - t * 0.5, w: W - pad * 2 - t, h: t, on: s[6] }
+      ];
+
+      const rects = segs.map(seg =>
+        `<rect x="${seg.x}" y="${seg.y}" width="${seg.w}" height="${seg.h}" rx="${t / 2}" ry="${t / 2}" class="${seg.on ? 'seg-on' : 'seg-off'}"/>`
+      ).join('');
+
+      return `<svg width="${w}" height="${h}" viewBox="0 0 ${W} ${H}" class="shrink-0">${rects}</svg>`;
+    }
+
+    function render7SegString(str, charW = 36, charH = 64, stroke = 4.5, gap = 4) {
+      const chars = String(str).split('');
+      return `<div class="inline-flex items-center" style="gap:${gap}px;">${chars.map(c => render7SegChar(c, charW, charH, stroke)).join('')}</div>`;
+    }
+
+    /*************************************************************************
+     * 2. 기본 상태 데이터 (발급받은 중동역 API 키 내장) 및 localStorage 관리
+     *************************************************************************/
+    const STORAGE_KEY = 'morning_briefing_jungdong_api_v7';
+    const DEFAULT_SEOUL_SUBWAY_KEY = '576552475773696e31303543686e5146';
+
+    const DEFAULT_STATE = {
+      alarm: {
+        enabled: true,
+        time: '07:00',
+        lastTriggeredDate: ''
+      },
+      weather: {
+        scene: 'sunny',
+        location: '부천시 중동역 일대',
+        icon: '☀️',
+        condition: '맑고 쾌청한 하늘',
+        temp: -1,
+        humidity: 44,
+        feels: -4,
+        min: -3,
+        max: 6,
+        pm10Grade: '좋음',
+        pm25Grade: '좋음',
+        morningRain: 0,
+        umbrellaNeeded: false,
+        isLive: false,
+        outfitGuide: '하루 중 비 예보 없음 · 두꺼운 겉옷 착용 권장'
+      },
+      subway: {
+        mode: 'api',
+        offsetMinutes: 0,
+        apiKey: DEFAULT_SEOUL_SUBWAY_KEY
+      },
+      news: [
+        {
+          category: '경제 · 금융',
+          title: '원·달러 환율 안정세 속 코스피 외국인 순매수 유입 주목',
+          summary: '미 국채 금리 진정과 수출 실적 개선 기대감으로 장 초반 완만한 상승 흐름 전망'
+        },
+        {
+          category: 'IT · 테크',
+          title: '차세대 온디바이스 AI 가전·스마트홈 생태계 연동 표준 확대',
+          summary: 'Matter 기반 기기 간 자동화 루틴 지원이 늘며 아침·귀가 시나리오 활용도 급증'
+        },
+        {
+          category: '교통 · 수도권',
+          title: '수도권 전철 1호선 경인선 출근 시간대 배차 집중 운행',
+          summary: '부천·중동·송내 구간 오전 7시~9시 상행선 평균 4~6분 간격 정상 운행 중'
+        },
+        {
+          category: '생활 · 건강',
+          title: '큰 일교차와 건조한 대기… 출근길 보온 및 수분 섭취 중요',
+          summary: '아침 영하권 기온에서 낮 영상권으로 회복되며 실내외 온도 차 대비 필요'
+        }
+      ],
+      briefing: {
+        trafficText: '1호선 경인선 상행 열차 정상 배차 중이며, 경인로·외곽순환도로 서울 방면 지체는 보통 수준입니다.',
+        outfitText: '일교차가 큰 날씨입니다. 보온성이 좋은 아우터와 얇은 이너를 겹쳐 입고 따뜻한 물 한 잔으로 하루를 시작하세요.',
+        quoteText: '“오늘 아침의 차분한 준비가 하루 전체의 여유와 집중력을 만듭니다.”',
+        quoteAuthor: '— Morning Briefing'
+      }
+    };
+
+    let appState = loadState();
+    let activeNewsIndex = 0;
+    let newsCycleCounter = 0;
+    const NEWS_INTERVAL_SEC = 8;
+
+    // 서울열린데이터광장 실시간 수신 데이터 캐시
+    let liveApiState = {
+      connected: false,
+      fetchedAt: 0,
+      up: [],
+      down: [],
+      statusNote: '실시간 API 조회 중...'
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        const parsed = JSON.parse(raw);
+        const mergedSubway = { ...DEFAULT_STATE.subway, ...(parsed.subway || {}) };
+        if (!mergedSubway.apiKey) mergedSubway.apiKey = DEFAULT_SEOUL_SUBWAY_KEY;
+        return {
+          ...JSON.parse(JSON.stringify(DEFAULT_STATE)),
+          ...parsed,
+          alarm: { ...DEFAULT_STATE.alarm, ...(parsed.alarm || {}) },
+          weather: { ...DEFAULT_STATE.weather, ...(parsed.weather || {}) },
+          subway: mergedSubway,
+          news: Array.isArray(parsed.news) && parsed.news.length ? parsed.news : DEFAULT_STATE.news,
+          briefing: { ...DEFAULT_STATE.briefing, ...(parsed.briefing || {}) }
+        };
+      } catch (e) {
+        return JSON.parse(JSON.stringify(DEFAULT_STATE));
+      }
+    }
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+      } catch (e) {}
+    }
+
+    /*************************************************************************
+     * 3. 무인증 Open-Meteo 실시간 날씨 & 강수(우산 필요 ON/OFF) 자동 감지
+     *    - 좌표: 경기도 부천시 중동역 (37.4865, 126.7831)
+     *************************************************************************/
+    async function fetchLiveWeather(isManual = false) {
+      try {
+        const url = 'https://api.open-meteo.com/v1/forecast?latitude=37.4865&longitude=126.7831&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code&hourly=precipitation_probability,precipitation&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=1';
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Weather API failed');
+        const data = await res.json();
+
+        const cur = data.current;
+        const daily = data.daily;
+        const hourly = data.hourly;
+
+        const temp = Math.round(cur.temperature_2m);
+        const humidity = Math.round(cur.relative_humidity_2m);
+        const feels = Math.round(cur.apparent_temperature);
+        const minT = Math.round(daily.temperature_2m_min[0]);
+        const maxT = Math.round(daily.temperature_2m_max[0]);
+        const maxRainProb = Math.round(daily.precipitation_probability_max[0] || 0);
+
+        // 오늘 남은 시간대 강수확률 40% 이상 또는 강수량 > 0 여부 확인
+        const nowHour = new Date().getHours();
+        let hasRainForecast = maxRainProb >= 40;
+        if (hourly && Array.isArray(hourly.precipitation_probability)) {
+          for (let h = nowHour; h < Math.min(24, hourly.precipitation_probability.length); h++) {
+            if ((hourly.precipitation_probability[h] || 0) >= 40 || (hourly.precipitation[h] || 0) > 0.1) {
+              hasRainForecast = true;
+              break;
+            }
+          }
+        }
+
+        // WMO 날씨 코드 해석
+        const code = cur.weather_code;
+        let scene = 'sunny';
+        let icon = '☀️';
+        let cond = '맑고 쾌청한 하늘';
+
+        if ([51,53,55,56,57,61,63,65,66,67,80,81,82,95,96,99].includes(code)) {
+          scene = 'rainy';
+          icon = '🌧️';
+          cond = '비 내림';
+          hasRainForecast = true;
+        } else if ([71,73,75,77,85,86].includes(code)) {
+          scene = 'snowy';
+          icon = '❄️';
+          cond = '눈 내림';
+          hasRainForecast = true;
+        } else if ([2,3,45,48].includes(code)) {
+          scene = 'cloudy';
+          icon = '☁️';
+          cond = '구름많음';
+        } else {
+          scene = 'sunny';
+          icon = '☀️';
+          cond = '맑고 쾌청한 하늘';
+        }
+
+        appState.weather.scene = scene;
+        appState.weather.icon = icon;
+        appState.weather.condition = cond;
+        appState.weather.temp = temp;
+        appState.weather.humidity = humidity;
+        appState.weather.feels = feels;
+        appState.weather.min = minT;
+        appState.weather.max = maxT;
+        appState.weather.morningRain = maxRainProb;
+        appState.weather.umbrellaNeeded = hasRainForecast;
+        appState.weather.isLive = true;
+
+        if (hasRainForecast) {
+          appState.weather.outfitGuide = `오늘 비·눈 예보(최대 ${maxRainProb}%)가 있습니다 · 외출 시 우산을 꼭 챙기세요!`;
+        } else {
+          appState.weather.outfitGuide = temp <= 3
+            ? '하루 중 비 예보 없음 · 쌀쌀한 출근길 두꺼운 겉옷 착용 권장'
+            : '하루 중 비 예보 없음 · 쾌적한 출근길 (우산 불필요)';
+        }
+
+        persistState();
+        renderWeatherWidget();
+        renderBriefingWidget();
+        if (isManual) showToast('🌐 부천 중동역 실시간 기상 정보를 동기화했습니다.');
+      } catch (e) {
+        if (isManual) showToast('실시간 기상 서버 연결 지연으로 현재 설정값을 유지합니다.');
+      }
+    }
+
+    /*************************************************************************
+     * 4. 실사풍 움직이는 날씨 하늘 캔버스 엔진 (좌측 상단 날씨 카드 전용)
+     *************************************************************************/
+    const weatherCanvas = document.getElementById('weatherBoxCanvas');
+    const wCtx = weatherCanvas.getContext('2d');
+    let weatherAnimTime = 0;
+
+    const cumulusClouds = [
+      {
+        x: 0.14, y: 0.78, speed: 0.008, scale: 1.05,
+        puffs: [
+          { dx: -75, dy: 12, r: 44 }, { dx: -38, dy: -8, r: 56 },
+          { dx: 12, dy: -22, r: 66 }, { dx: 62, dy: -4, r: 52 },
+          { dx: 102, dy: 16, r: 40 }, { dx: 0, dy: 24, r: 62 }
+        ]
+      },
+      {
+        x: 0.76, y: 0.72, speed: 0.006, scale: 1.22,
+        puffs: [
+          { dx: -95, dy: 18, r: 48 }, { dx: -52, dy: -12, r: 64 },
+          { dx: 4, dy: -38, r: 74 }, { dx: 55, dy: -16, r: 62 },
+          { dx: 98, dy: 12, r: 48 }, { dx: 12, dy: 26, r: 70 }
+        ]
+      },
+      {
+        x: 0.44, y: 0.86, speed: 0.011, scale: 0.85,
+        puffs: [
+          { dx: -55, dy: 10, r: 36 }, { dx: -18, dy: -14, r: 48 },
+          { dx: 26, dy: -8, r: 44 }, { dx: 62, dy: 12, r: 34 }
+        ]
+      }
+    ];
+
+    const rainStreaks = Array.from({ length: 65 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      len: 18 + Math.random() * 26,
+      speed: 0.018 + Math.random() * 0.016
+    }));
+
+    const glassDroplets = Array.from({ length: 34 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 2.2 + Math.random() * 4.5,
+      slideSpeed: Math.random() < 0.35 ? (0.0008 + Math.random() * 0.0014) : 0.00005,
+      wobble: Math.random() * Math.PI * 2
+    }));
+
+    const snowParticles = Array.from({ length: 55 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: 2 + Math.random() * 4.5,
+      speed: 0.002 + Math.random() * 0.0035,
+      phase: Math.random() * Math.PI * 2
+    }));
+
+    function initWeatherBoxCanvas() {
+      weatherCanvas.width = 780;
+      weatherCanvas.height = 440;
+    }
+
+    function drawVolumetricCloud(ctx, cx, cy, scale, puffs, isRainCloud = false) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      puffs.forEach(p => {
+        const grad = ctx.createRadialGradient(p.dx, p.dy - p.r * 0.25, p.r * 0.15, p.dx, p.dy + p.r * 0.1, p.r * 1.15);
+        if (isRainCloud) {
+          grad.addColorStop(0, 'rgba(130, 145, 165, 0.85)');
+          grad.addColorStop(0.6, 'rgba(72, 84, 102, 0.78)');
+          grad.addColorStop(1, 'rgba(45, 55, 70, 0)');
+        } else {
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+          grad.addColorStop(0.55, 'rgba(235, 245, 255, 0.88)');
+          grad.addColorStop(0.85, 'rgba(150, 185, 230, 0.55)');
+          grad.addColorStop(1, 'rgba(120, 165, 225, 0)');
+        }
+        ctx.beginPath();
+        ctx.arc(p.dx, p.dy, p.r * 1.15, 0, Math.PI * 2);
+        ctx.fillStyle = grad;
+        ctx.fill();
+      });
+
+      if (!isRainCloud) {
+        puffs.forEach(p => {
+          const topGlow = ctx.createRadialGradient(p.dx, p.dy - p.r * 0.45, 2, p.dx, p.dy - p.r * 0.2, p.r * 0.85);
+          topGlow.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+          topGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.beginPath();
+          ctx.arc(p.dx, p.dy - p.r * 0.2, p.r * 0.85, 0, Math.PI * 2);
+          ctx.fillStyle = topGlow;
+          ctx.fill();
+        });
+      }
+
+      ctx.restore();
+    }
+
+    function drawWeatherBoxLoop() {
+      const scene = appState.weather.scene || 'sunny';
+      const w = weatherCanvas.width;
+      const h = weatherCanvas.height;
+      weatherAnimTime += 0.012;
+
+      wCtx.clearRect(0, 0, w, h);
+
+      if (scene === 'sunny') {
+        const skyGrad = wCtx.createLinearGradient(0, 0, 0, h);
+        skyGrad.addColorStop(0, '#003B95');
+        skyGrad.addColorStop(0.45, '#0B63CE');
+        skyGrad.addColorStop(0.85, '#3A98F5');
+        skyGrad.addColorStop(1, '#79C2FF');
+        wCtx.fillStyle = skyGrad;
+        wCtx.fillRect(0, 0, w, h);
+
+        const sunX = w * 0.50;
+        const sunY = h * 0.34;
+
+        wCtx.save();
+        wCtx.translate(sunX, sunY);
+        const rayCount = 24;
+        for (let i = 0; i < rayCount; i++) {
+          const baseAngle = (i / rayCount) * Math.PI * 2 + Math.sin(weatherAnimTime * 0.35) * 0.08;
+          const spread = (i % 2 === 0 ? 0.055 : 0.028);
+          const rayLen = (i % 2 === 0 ? 520 : 390) + Math.sin(weatherAnimTime * 1.4 + i) * 28;
+          const pulseAlpha = (i % 2 === 0 ? 0.24 : 0.14) + Math.sin(weatherAnimTime * 1.8 + i * 1.3) * 0.05;
+
+          const rayGrad = wCtx.createRadialGradient(0, 0, 12, 0, 0, rayLen);
+          rayGrad.addColorStop(0, `rgba(255, 255, 255, ${pulseAlpha + 0.25})`);
+          rayGrad.addColorStop(0.45, `rgba(195, 235, 255, ${pulseAlpha})`);
+          rayGrad.addColorStop(1, 'rgba(135, 206, 255, 0)');
+
+          wCtx.beginPath();
+          wCtx.moveTo(0, 0);
+          wCtx.arc(0, 0, rayLen, baseAngle - spread, baseAngle + spread);
+          wCtx.closePath();
+          wCtx.fillStyle = rayGrad;
+          wCtx.fill();
+        }
+
+        const haloGrad = wCtx.createRadialGradient(0, 0, 6, 0, 0, 145);
+        haloGrad.addColorStop(0, 'rgba(255, 255, 255, 1)');
+        haloGrad.addColorStop(0.22, 'rgba(255, 252, 235, 0.92)');
+        haloGrad.addColorStop(0.5, 'rgba(165, 222, 255, 0.45)');
+        haloGrad.addColorStop(1, 'rgba(110, 190, 255, 0)');
+        wCtx.beginPath();
+        wCtx.arc(0, 0, 145, 0, Math.PI * 2);
+        wCtx.fillStyle = haloGrad;
+        wCtx.fill();
+        wCtx.restore();
+
+        cumulusClouds.forEach(c => {
+          c.x += c.speed * 0.016;
+          if (c.x > 1.22) c.x = -0.22;
+          drawVolumetricCloud(wCtx, c.x * w, c.y * h, c.scale, c.puffs, false);
+        });
+
+      } else if (scene === 'rainy') {
+        const rainSky = wCtx.createLinearGradient(0, 0, 0, h);
+        rainSky.addColorStop(0, '#1E293B');
+        rainSky.addColorStop(0.55, '#334155');
+        rainSky.addColorStop(1, '#475569');
+        wCtx.fillStyle = rainSky;
+        wCtx.fillRect(0, 0, w, h);
+
+        cumulusClouds.forEach(c => {
+          c.x += c.speed * 0.025;
+          if (c.x > 1.22) c.x = -0.22;
+          drawVolumetricCloud(wCtx, c.x * w, (c.y * 0.45) * h, c.scale * 1.15, c.puffs, true);
+        });
+
+        wCtx.strokeStyle = 'rgba(210, 230, 255, 0.45)';
+        wCtx.lineWidth = 1.4;
+        rainStreaks.forEach(r => {
+          r.y += r.speed;
+          r.x -= r.speed * 0.22;
+          if (r.y > 1.05) { r.y = -0.05; r.x = Math.random() * 1.15; }
+          const sx = r.x * w;
+          const sy = r.y * h;
+          wCtx.beginPath();
+          wCtx.moveTo(sx, sy);
+          wCtx.lineTo(sx - r.len * 0.22, sy + r.len);
+          wCtx.stroke();
+        });
+
+        glassDroplets.forEach(d => {
+          d.wobble += 0.04;
+          d.y += d.slideSpeed;
+          d.x += Math.sin(d.wobble) * 0.0002;
+          if (d.y > 1.04) { d.y = -0.03; d.x = Math.random(); }
+
+          const gx = d.x * w;
+          const gy = d.y * h;
+          const dropGrad = wCtx.createRadialGradient(gx - d.r * 0.3, gy - d.r * 0.3, 0.5, gx, gy, d.r);
+          dropGrad.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+          dropGrad.addColorStop(0.65, 'rgba(185, 215, 240, 0.38)');
+          dropGrad.addColorStop(1, 'rgba(255, 255, 255, 0.72)');
+          wCtx.beginPath();
+          wCtx.arc(gx, gy, d.r, 0, Math.PI * 2);
+          wCtx.fillStyle = dropGrad;
+          wCtx.fill();
+        });
+
+      } else if (scene === 'cloudy') {
+        const cloudSky = wCtx.createLinearGradient(0, 0, 0, h);
+        cloudSky.addColorStop(0, '#3B4A5E');
+        cloudSky.addColorStop(0.5, '#5B6D82');
+        cloudSky.addColorStop(1, '#7D8FA3');
+        wCtx.fillStyle = cloudSky;
+        wCtx.fillRect(0, 0, w, h);
+
+        cumulusClouds.forEach(c => {
+          c.x += c.speed * 0.018;
+          if (c.x > 1.22) c.x = -0.22;
+          drawVolumetricCloud(wCtx, c.x * w, (c.y * 0.72) * h, c.scale * 1.15, c.puffs, false);
+        });
+
+      } else if (scene === 'snowy') {
+        const snowSky = wCtx.createLinearGradient(0, 0, 0, h);
+        snowSky.addColorStop(0, '#1E2C42');
+        snowSky.addColorStop(0.55, '#334866');
+        snowSky.addColorStop(1, '#526B8C');
+        wCtx.fillStyle = snowSky;
+        wCtx.fillRect(0, 0, w, h);
+
+        snowParticles.forEach(s => {
+          s.phase += 0.025;
+          s.y += s.speed;
+          s.x += Math.sin(s.phase) * 0.0008;
+          if (s.y > 1.04) { s.y = -0.04; s.x = Math.random(); }
+
+          const sx = s.x * w;
+          const sy = s.y * h;
+          const sGrad = wCtx.createRadialGradient(sx, sy, 0.5, sx, sy, s.r * 1.4);
+          sGrad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+          sGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          wCtx.beginPath();
+          wCtx.arc(sx, sy, s.r * 1.4, 0, Math.PI * 2);
+          wCtx.fillStyle = sGrad;
+          wCtx.fill();
+        });
+      }
+
+      requestAnimationFrame(drawWeatherBoxLoop);
+    }
+
+    function applyWeatherAtmosphere(scene) {
+      const stage = document.getElementById('tvStage');
+      if (stage) {
+        stage.classList.remove('theme-sunny', 'theme-rainy', 'theme-cloudy', 'theme-snowy');
+        stage.classList.add(`theme-${scene}`);
+      }
+
+      const canvasEl = document.getElementById('weatherBoxCanvas');
+      if (canvasEl) {
+        canvasEl.style.opacity = scene === 'sunny' ? '0.62' : '0.56';
+      }
+
+      ['sunny', 'rainy', 'cloudy', 'snowy'].forEach(key => {
+        const btn = document.getElementById(`sceneBtn-${key}`);
+        if (!btn) return;
+        if (key === scene) {
+          btn.className = 'scene-pill px-3 py-1.5 rounded-xl text-xs font-black bg-white text-stone-900 shadow-sm transition cursor-pointer';
+        } else {
+          btn.className = 'scene-pill px-3 py-1.5 rounded-xl text-xs font-bold text-white/80 hover:bg-white/15 transition cursor-pointer';
+        }
+      });
+    }
+
+    function quickSwitchWeatherScene(scene) {
+      const map = {
+        sunny: { icon: '☀️', cond: '맑고 쾌청한 하늘', hum: 44, umb: false, guide: '하루 중 비 예보 없음 · 두꺼운 겉옷 착용 권장 (우산 불필요)', rm: 0 },
+        rainy: { icon: '🌧️', cond: '비 내림 · 강수 예보', hum: 85, umb: true, guide: '오늘 비 예보(최대 85%)가 있습니다 · 외출 시 우산을 꼭 챙기세요!', rm: 85 },
+        cloudy: { icon: '☁️', cond: '구름많음', hum: 58, umb: false, guide: '비 예보는 낮으나 일교차 대비 겉옷 착용 권장', rm: 20 },
+        snowy: { icon: '❄️', cond: '눈 내림 · 강설 예보', hum: 76, umb: true, guide: '오늘 눈 예보(최대 80%)가 있습니다 · 우산 및 방한화 지참 권장!', rm: 80 }
+      };
+      const info = map[scene];
+      if (!info) return;
+      appState.weather.scene = scene;
+      appState.weather.icon = info.icon;
+      appState.weather.condition = info.cond;
+      appState.weather.humidity = info.hum;
+      appState.weather.umbrellaNeeded = info.umb;
+      appState.weather.outfitGuide = info.guide;
+      appState.weather.morningRain = info.rm;
+      appState.weather.isLive = false;
+      persistState();
+      renderWeatherWidget();
+      renderBriefingWidget();
+    }
+
+    function toggleUmbrellaManual() {
+      appState.weather.umbrellaNeeded = !appState.weather.umbrellaNeeded;
+      if (appState.weather.umbrellaNeeded) {
+        appState.weather.outfitGuide = '우산 필요(ON) 설정됨 · 외출 시 우산을 꼭 챙기세요!';
+      } else {
+        appState.weather.outfitGuide = '우산 불필요(OFF) · 쾌적한 출근길 되세요.';
+      }
+      persistState();
+      renderWeatherWidget();
+      renderBriefingWidget();
+      showToast(appState.weather.umbrellaNeeded ? '☂️ 우산 필요 [ON] 상태로 전환되었습니다.' : '☀️ 우산 필요 [OFF] 상태로 전환되었습니다.');
+    }
+
+    /*************************************************************************
+     * 5. Web Audio API 모닝 차임벨 사운드
+     *************************************************************************/
+    function playMorningChime(isManualTest = false) {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        const notes = [523.25, 659.25, 783.99, 987.77, 1046.50, 783.99, 1046.50];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.22);
+
+          gain.gain.setValueAtTime(0.001, now + idx * 0.22);
+          gain.gain.exponentialRampToValueAtTime(0.2, now + idx * 0.22 + 0.04);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.22 + 0.65);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          osc.start(now + idx * 0.22);
+          osc.stop(now + idx * 0.22 + 0.7);
+        });
+
+        if (isManualTest) showToast('🔔 모닝 차임벨 사운드를 재생했습니다.');
+      } catch (err) {
+        if (isManualTest) showToast('브라우저 오디오 권한을 확인해 주세요.');
+      }
+    }
+
+    /*************************************************************************
+     * 6. 1호선 중동역 실시간 API 연동 + 내장 시간표 백업 엔진
+     *    - 발급된 키: 576552475773696e31303543686e5146
+     *    - HTTPS/CORS 환경 자동 대응 다중 프록시 체인
+     *************************************************************************/
+    async function fetchWithTimeout(resource, options = {}, timeout = 5500) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeout);
+      try {
+        const response = await fetch(resource, { ...options, signal: controller.signal });
+        clearTimeout(id);
+        return response;
+      } catch (err) {
+        clearTimeout(id);
+        throw err;
+      }
+    }
+
+    async function fetchSeoulSubwayAPI(isManual = false) {
+      const apiKey = (appState.subway.apiKey || DEFAULT_SEOUL_SUBWAY_KEY).trim();
+      if (appState.subway.mode !== 'api' || !apiKey) {
+        liveApiState.connected = false;
+        liveApiState.statusNote = '자동 시간표 엔진 가동중';
+        return;
+      }
+
+      const rawTargetUrl = `http://swopenapi.seoul.go.kr/api/subway/${encodeURIComponent(apiKey)}/json/realtimeStationArrival/0/15/%EC%A4%91%EB%8F%99`;
+
+      // HTTPS 페이지에서는 Mixed Content 차단을 피하기 위해 HTTPS CORS 프록시 체인 우선 시도
+      const candidateUrls = window.location.protocol === 'https:'
+        ? [
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(rawTargetUrl)}`,
+            `https://corsproxy.io/?${encodeURIComponent(rawTargetUrl)}`
+          ]
+        : [
+            rawTargetUrl,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(rawTargetUrl)}`,
+            `https://corsproxy.io/?${encodeURIComponent(rawTargetUrl)}`
+          ];
+
+      for (const reqUrl of candidateUrls) {
+        try {
+          const res = await fetchWithTimeout(reqUrl, {}, 5500);
+          if (!res.ok) continue;
+          const data = await res.json();
+
+          // 서울열린데이터광장 에러 코드 확인 (예: INFO-200 데이터 없음, ERROR-337 인증키 반영 대기 등)
+          if (data && data.RESULT && data.RESULT.code && data.RESULT.code !== 'INFO-000') {
+            liveApiState.connected = false;
+            liveApiState.statusNote = data.RESULT.code === 'INFO-200'
+              ? '운행 종료 · 시간표 백업 모드'
+              : `API 대기(${data.RESULT.code}) · 시간표 백업`;
+            if (isManual) showToast(`중동역 API 응답: ${data.RESULT.message || data.RESULT.code} (시간표 모드로 표시)`);
+            renderSubwayWidget(new Date());
+            return;
+          }
+
+          if (data && Array.isArray(data.realtimeArrivalList)) {
+            const line1List = data.realtimeArrivalList.filter(item => String(item.subwayId) === '1001');
+            const up = line1List
+              .filter(item => item.updnLine === '상행' || item.updnLine === '내선')
+              .sort((a, b) => Number(a.barvlDt || 9999) - Number(b.barvlDt || 9999));
+            const down = line1List
+              .filter(item => item.updnLine === '하행' || item.updnLine === '외선')
+              .sort((a, b) => Number(a.barvlDt || 9999) - Number(b.barvlDt || 9999));
+
+            if (up.length > 0 || down.length > 0) {
+              liveApiState = {
+                connected: true,
+                fetchedAt: Date.now(),
+                up,
+                down,
+                statusNote: '실시간 API 수신중'
+              };
+              renderSubwayWidget(new Date());
+              if (isManual) showToast('🚇 1호선 중동역 실시간 도착정보를 최신화했습니다.');
+              return;
+            }
+          }
+        } catch (err) {
+          // 다음 프록시 후보로 계속 시도
+        }
+      }
+
+      liveApiState.connected = false;
+      liveApiState.statusNote = '시간표 백업 엔진 가동중';
+      renderSubwayWidget(new Date());
+      if (isManual) showToast('실시간 서버 응답이 지연되어 중동역 시간표 엔진으로 표시합니다.');
+    }
+
+    function generateJungdongTimetable(isWeekend) {
+      const upbound = [];
+      const downbound = [];
+      const upDestPool = ['용산급행', '청량리', '소요산', '광운대', '의정부', '양주'];
+      const downDestPool = ['인천', '동인천', '동인천급행', '인천'];
+
+      let minCursor = isWeekend ? 5 * 60 + 25 : 5 * 60 + 14;
+      let idx = 0;
+
+      while (minCursor <= 23 * 60 + 52) {
+        const hour = Math.floor(minCursor / 60);
+        let interval = 10;
+
+        if (!isWeekend) {
+          if (hour >= 7 && hour <= 8) interval = 5;
+          else if (hour === 6 || hour === 9) interval = 7;
+          else if (hour >= 18 && hour <= 20) interval = 6;
+          else if (hour >= 22) interval = 12;
+          else interval = 9;
+        } else {
+          if (hour >= 10 && hour <= 19) interval = 9;
+          else interval = 12;
+        }
+
+        const dest = upDestPool[idx % upDestPool.length];
+        const isExpress = dest.includes('급행');
+        upbound.push({
+          totalMinutes: minCursor,
+          destination: isExpress ? '용산 (급행·부천환승)' : dest,
+          type: isExpress ? '급행연계' : '일반',
+          prevStation: isExpress ? '송내역 통과' : '송내역 출발'
+        });
+
+        minCursor += interval;
+        idx++;
+      }
+
+      let downCursor = isWeekend ? 5 * 60 + 30 : 5 * 60 + 20;
+      let dIdx = 0;
+      while (downCursor <= 23 * 60 + 55) {
+        const hour = Math.floor(downCursor / 60);
+        const interval = (!isWeekend && ((hour >= 7 && hour <= 9) || (hour >= 18 && hour <= 20))) ? 7 : 10;
+        const dest = downDestPool[dIdx % downDestPool.length];
+        downbound.push({
+          totalMinutes: downCursor,
+          destination: dest,
+          type: dest.includes('급행') ? '급행' : '일반'
+        });
+        downCursor += interval;
+        dIdx++;
+      }
+
+      return { upbound, downbound };
+    }
+
+    function formatTimeHHMM(totalMin) {
+      const h = Math.floor(totalMin / 60) % 24;
+      const m = totalMin % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function renderSubwayWidget(now) {
+      const day = now.getDay();
+      const isWeekend = (day === 0 || day === 6);
+      document.getElementById('dayTypeLabel').textContent = isWeekend ? '주말·공휴일' : '평일 운행';
+
+      const modeBadge = document.getElementById('subwayModeBadge');
+      const subStatusEl = document.getElementById('subwaySubStatus');
+      const offset = Number(appState.subway.offsetMinutes) || 0;
+
+      // 1) 실시간 API 데이터가 수신된 경우 우선 렌더링
+      if (appState.subway.mode === 'api' && liveApiState.connected && liveApiState.up.length > 0) {
+        const elapsedSinceFetch = Math.floor((Date.now() - liveApiState.fetchedAt) / 1000);
+        modeBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>실시간 API 연동중`;
+        subStatusEl.textContent = `서울열린데이터 실시간 수신 (${elapsedSinceFetch}초 전 갱신)`;
+
+        const upContainer = document.getElementById('upboundContainer');
+        upContainer.innerHTML = liveApiState.up.slice(0, 2).map((item, index) => {
+          const rawSec = Number(item.barvlDt || 0);
+          const remainSec = Math.max(0, rawSec - elapsedSinceFetch - (offset * 60));
+          const mins = Math.floor(remainSec / 60);
+          const secs = remainSec % 60;
+          const destName = (item.bstatnNm || '서울방면').replace(/행$/, '');
+          const isExpress = String(item.btrainSttus || '').includes('급행');
+          const msg2 = item.arvlMsg2 || '';
+          const msg3 = item.arvlMsg3 || '';
+
+          let ledDisplayHtml = '';
+          if (remainSec <= 25 || msg2.includes('도착') || msg2.includes('진입')) {
+            ledDisplayHtml = `<span class="text-3xl font-black led-white-glow">${msg2.includes('진입') ? '열차 진입' : '곧 도착'}</span>`;
+          } else {
+            const mmss = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            ledDisplayHtml = `<div class="flex items-baseline gap-2">
+              ${render7SegString(mmss, 22, 40, 3.2, 3)}
+              <span class="text-sm font-extrabold glass-text-soft">후</span>
+            </div>`;
+          }
+
+          const cardStyle = index === 0 ? 'bg-white/16 border-white/45 shadow-md' : 'glass-inner-pocket';
+          const badgeColor = isExpress
+            ? 'bg-rose-500/35 text-rose-100 border-rose-300/40'
+            : 'bg-line1/50 text-sky-100 border-sky-300/40';
+
+          return `
+            <div class="rounded-2xl border p-4 flex flex-col justify-between ${cardStyle}">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-white/15 text-white border border-white/30 shrink-0">${index === 0 ? '이번 열차' : '다음 열차'}</span>
+                  <span class="text-xl font-black glass-text-crisp truncate">${destName}행</span>
+                </div>
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border shrink-0 ${badgeColor}">${isExpress ? '급행' : '일반'}</span>
+              </div>
+
+              <div class="flex items-baseline justify-between mt-3 gap-2">
+                ${ledDisplayHtml}
+                <span class="text-xs font-bold glass-text-soft truncate">${msg3 ? `${msg3} 부근` : msg2}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // 다음 상행 (3~4번째 열차)
+        const nextListEl = document.getElementById('upboundNextList');
+        const following = liveApiState.up.slice(2, 4);
+        if (following.length > 0) {
+          nextListEl.innerHTML = following.map(item => {
+            const rSec = Math.max(60, Number(item.barvlDt || 0) - elapsedSinceFetch);
+            const m = Math.floor(rSec / 60);
+            const dName = (item.bstatnNm || '상행').replace(/행$/, '');
+            return `<span class="inline-flex items-center gap-2 bg-white/12 px-3 py-1.5 rounded-xl border border-white/25">
+              <span class="text-white">${dName}</span>
+              <span class="font-mono led-white-glow font-black">${m}분 후</span>
+              <span class="text-xs glass-text-soft">(${item.arvlMsg3 || '운행중'})</span>
+            </span>`;
+          }).join('');
+        } else {
+          nextListEl.innerHTML = `<span class="glass-text-soft">후속 상행 열차 대기 중</span>`;
+        }
+
+        // 하행(인천 방면) 실시간 요약
+        const downEl = document.getElementById('downboundSummary');
+        if (liveApiState.down.length > 0) {
+          downEl.textContent = liveApiState.down.slice(0, 2).map(item => {
+            const rSec = Math.max(0, Number(item.barvlDt || 0) - elapsedSinceFetch);
+            if (rSec <= 30) return '곧 도착';
+            return `${Math.max(1, Math.floor(rSec / 60))}분 후`;
+          }).join(' · ');
+        } else {
+          downEl.textContent = '운행 정보 대기';
+        }
+        return;
+      }
+
+      // 2) API 응답 대기/운행 종료 시 내장 중동역 시간표 엔진 렌더링
+      modeBadge.innerHTML = `<span class="w-2.5 h-2.5 rounded-full bg-amber-300 live-dot"></span>${liveApiState.statusNote}`;
+      subStatusEl.textContent = '부천역 방면 진입 · 시간표 기준';
+
+      const currentSecondsOfDay = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds() - (offset * 60);
+      const { upbound, downbound } = generateJungdongTimetable(isWeekend);
+
+      let upcomingUp = upbound
+        .map(t => {
+          const arrivalSec = t.totalMinutes * 60;
+          const diffSec = arrivalSec - currentSecondsOfDay;
+          return { ...t, diffSec, timeStr: formatTimeHHMM(t.totalMinutes) };
+        })
+        .filter(t => t.diffSec >= -15)
+        .slice(0, 4);
+
+      if (upcomingUp.length === 0) {
+        upcomingUp = upbound.slice(0, 4).map(t => ({
+          ...t,
+          diffSec: (24 * 3600 - currentSecondsOfDay) + t.totalMinutes * 60,
+          timeStr: formatTimeHHMM(t.totalMinutes)
+        }));
+      }
+
+      const upContainer = document.getElementById('upboundContainer');
+      upContainer.innerHTML = upcomingUp.slice(0, 2).map((train, index) => {
+        const remainSec = Math.max(0, train.diffSec);
+        const mins = Math.floor(remainSec / 60);
+        const secs = remainSec % 60;
+
+        let ledDisplayHtml = '';
+        let statusSub = '';
+        const cardStyle = index === 0 ? 'bg-white/16 border-white/45 shadow-md' : 'glass-inner-pocket';
+
+        if (remainSec <= 25) {
+          ledDisplayHtml = `<span class="text-3xl font-black led-white-glow">곧 도착</span>`;
+          statusSub = '중동역 진입 중 · 승강장 대기';
+        } else {
+          const mmss = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+          ledDisplayHtml = `<div class="flex items-baseline gap-2">
+            ${render7SegString(mmss, 22, 40, 3.2, 3)}
+            <span class="text-sm font-extrabold glass-text-soft">후</span>
+          </div>`;
+          statusSub = `${mins <= 3 ? '송내역 출발' : '부개역 방면'} · ${train.timeStr} 예정`;
+        }
+
+        const badgeColor = train.type.includes('급행')
+          ? 'bg-rose-500/35 text-rose-100 border-rose-300/40'
+          : 'bg-line1/50 text-sky-100 border-sky-300/40';
+
+        return `
+          <div class="rounded-2xl border p-4 flex flex-col justify-between ${cardStyle}">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-white/15 text-white border border-white/30">${index === 0 ? '이번 열차' : '다음 열차'}</span>
+                <span class="text-xl font-black glass-text-crisp">${train.destination}행</span>
+              </div>
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full border ${badgeColor}">${train.type}</span>
+            </div>
+
+            <div class="flex items-baseline justify-between mt-3">
+              ${ledDisplayHtml}
+              <span class="text-xs font-bold glass-text-soft">${statusSub}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const nextListEl = document.getElementById('upboundNextList');
+      const following = upcomingUp.slice(2, 4);
+      if (following.length > 0) {
+        nextListEl.innerHTML = following.map(t => {
+          const m = Math.max(1, Math.floor(t.diffSec / 60));
+          return `<span class="inline-flex items-center gap-2 bg-white/12 px-3 py-1.5 rounded-xl border border-white/25">
+            <span class="text-white">${t.destination}</span>
+            <span class="font-mono led-white-glow font-black">${m}분 후</span>
+            <span class="text-xs glass-text-soft">(${t.timeStr})</span>
+          </span>`;
+        }).join('');
+      } else {
+        nextListEl.innerHTML = `<span class="glass-text-soft">막차 운행 종료 · 첫차 05:14 예정</span>`;
+      }
+
+      const upcomingDown = downbound
+        .map(t => ({ ...t, diffSec: t.totalMinutes * 60 - currentSecondsOfDay }))
+        .filter(t => t.diffSec >= 0)
+        .slice(0, 2);
+
+      const downEl = document.getElementById('downboundSummary');
+      if (upcomingDown.length > 0) {
+        downEl.textContent = upcomingDown.map(t => `${Math.max(1, Math.floor(t.diffSec / 60))}분 후`).join(' · ');
+      } else {
+        downEl.textContent = '운행 종료';
+      }
+    }
+
+    /*************************************************************************
+     * 7. 날씨 / 뉴스 / 출근 브리핑 위젯 렌더링
+     *************************************************************************/
+    function renderWeatherWidget() {
+      const w = appState.weather;
+      const scene = w.scene || 'sunny';
+      applyWeatherAtmosphere(scene);
+
+      document.getElementById('weatherLocation').textContent = w.location;
+      document.getElementById('weatherIconBox').textContent = w.icon;
+      document.getElementById('weatherCondition').textContent = w.condition;
+      document.getElementById('weatherFeels').textContent = `${w.feels}°`;
+      document.getElementById('weatherMin').textContent = `${w.min}°`;
+      document.getElementById('weatherMax').textContent = `${w.max}°`;
+
+      const srcTag = document.getElementById('weatherSourceTag');
+      if (w.isLive) {
+        srcTag.textContent = 'LIVE';
+        srcTag.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-emerald-500/35 text-emerald-200 border border-emerald-300/40';
+      } else {
+        srcTag.textContent = 'PRESET';
+        srcTag.className = 'text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-white/15 text-white/80 border border-white/25';
+      }
+
+      document.getElementById('pm10Badge').textContent = w.pm10Grade;
+      document.getElementById('pm25Badge').textContent = w.pm25Grade;
+      document.getElementById('morningRain').textContent = `${w.morningRain}%`;
+      document.getElementById('outfitGuideText').textContent = w.outfitGuide;
+
+      // 우산 필요 ON / OFF 전용 배지 업데이트
+      const pill = document.getElementById('umbrellaStatusPill');
+      const uIcon = document.getElementById('umbrellaIcon');
+      const uBadge = document.getElementById('umbrellaStateBadge');
+      const uTag = document.getElementById('umbrellaGuideTag');
+
+      if (w.umbrellaNeeded) {
+        pill.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md transition cursor-pointer umbrella-on-glow';
+        uIcon.className = 'text-base opacity-100 drop-shadow';
+        uBadge.textContent = 'ON';
+        uBadge.className = 'font-mono text-xs font-black px-2 py-0.5 rounded-full bg-white text-sky-900 shadow-xs';
+        uTag.textContent = '☂️ 우산 필요';
+        uTag.className = 'px-2.5 py-0.5 rounded-lg bg-sky-500/45 border border-sky-200/70 text-white text-xs font-black shrink-0';
+      } else {
+        pill.className = 'flex items-center gap-2 px-3.5 py-1.5 rounded-full border backdrop-blur-md transition cursor-pointer bg-black/40 border-white/25';
+        uIcon.className = 'text-base opacity-55';
+        uBadge.textContent = 'OFF';
+        uBadge.className = 'font-mono text-xs font-black px-2 py-0.5 rounded-full bg-white/15 text-white/75';
+        uTag.textContent = '우산 불필요';
+        uTag.className = 'px-2.5 py-0.5 rounded-lg bg-white/20 border border-white/35 text-white text-xs font-black shrink-0';
+      }
+
+      const tempStr = `${w.temp}°C`;
+      document.getElementById('tempLedBox').innerHTML = render7SegString(tempStr, 26, 48, 3.6, 3);
+
+      const humStr = `${w.humidity ?? 45}%`;
+      document.getElementById('humidityLedBox').innerHTML = render7SegString(humStr, 26, 48, 3.6, 3);
+    }
+
+    function renderNewsWidget() {
+      const list = appState.news;
+      if (!list.length) return;
+      if (activeNewsIndex >= list.length) activeNewsIndex = 0;
+
+      const featured = list[activeNewsIndex];
+      document.getElementById('featuredNewsCategory').textContent = featured.category;
+      document.getElementById('featuredNewsTitle').textContent = featured.title;
+      document.getElementById('featuredNewsSummary').textContent = featured.summary;
+      document.getElementById('featuredNewsCounter').textContent = `${activeNewsIndex + 1} / ${list.length}`;
+
+      const container = document.getElementById('newsListContainer');
+      container.innerHTML = list.map((item, idx) => {
+        const isActive = idx === activeNewsIndex;
+        return `
+          <button onclick="selectNewsItem(${idx})" class="news-item ${isActive ? 'active' : 'bg-white/6 border-white/18 hover:bg-white/12'} w-full text-left border rounded-2xl px-4 py-2.5 flex items-center justify-between gap-3 cursor-pointer">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-md bg-white/15 text-white border border-white/25 shrink-0">${item.category}</span>
+              <span class="text-base font-bold ${isActive ? 'led-white-glow font-extrabold' : 'glass-text-soft'} truncate">${item.title}</span>
+            </div>
+            <span class="text-sm text-white font-mono shrink-0">${isActive ? '▶' : ''}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function selectNewsItem(idx) {
+      activeNewsIndex = idx;
+      newsCycleCounter = 0;
+      document.getElementById('newsProgressBar').style.width = '0%';
+      renderNewsWidget();
+    }
+
+    function renderBriefingWidget() {
+      const b = appState.briefing;
+      const w = appState.weather;
+      document.getElementById('commuteTrafficText').textContent = b.trafficText;
+      document.getElementById('commuteOutfitText').textContent = b.outfitText;
+      document.getElementById('dailyQuoteText').textContent = b.quoteText;
+      document.getElementById('dailyQuoteAuthor').textContent = b.quoteAuthor;
+
+      const chip = document.getElementById('umbrellaSummaryChip');
+      if (w.umbrellaNeeded) {
+        chip.textContent = '☂️ 우산 ON';
+        chip.className = 'text-xs font-black px-2.5 py-0.5 rounded-full bg-sky-500/45 text-white border border-sky-200/75';
+      } else {
+        chip.textContent = '우산 OFF';
+        chip.className = 'text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-white/15 text-white border border-white/25';
+      }
+    }
+
+    /*************************************************************************
+     * 8. 실시간 7-세그먼트 시계 & 1초 메인 루프
+     *************************************************************************/
+    const EN_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+
+    function updateClockAndLoop() {
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = now.getMonth() + 1;
+      const dd = now.getDate();
+      const enDay = EN_DAYS[now.getDay()];
+
+      const dateStr = `${enDay} ${mm}/${dd}`;
+      document.getElementById('dateLedBox').innerHTML = render7SegString(dateStr, 22, 42, 3.2, 3);
+
+      const hours24 = now.getHours();
+      const isAm = hours24 < 12;
+      document.getElementById('clockAmPmEn').textContent = isAm ? 'AM' : 'PM';
+      document.getElementById('clockAmPmKo').textContent = isAm ? '오전' : '오후';
+
+      const hours12 = hours24 % 12 === 0 ? 12 : hours24 % 12;
+      const mins = String(now.getMinutes()).padStart(2, '0');
+      const secs = String(now.getSeconds()).padStart(2, '0');
+
+      const hhmmStr = `${String(hours12).padStart(2, '0')}:${mins}`;
+      document.getElementById('mainClockLed').innerHTML = render7SegString(hhmmStr, 42, 78, 5.2, 4);
+      document.getElementById('secClockLed').innerHTML = render7SegString(secs, 20, 38, 2.8, 2);
+
+      const alarmBadge = document.getElementById('alarmBadge');
+      if (appState.alarm.enabled) {
+        alarmBadge.textContent = `⏰ 알람 ${appState.alarm.time}`;
+        alarmBadge.classList.remove('opacity-45');
+
+        const currentHHMM = `${String(hours24).padStart(2, '0')}:${mins}`;
+        const todayStr = `${yyyy}-${mm}-${dd}`;
+        if (currentHHMM === appState.alarm.time && now.getSeconds() === 0 && appState.alarm.lastTriggeredDate !== todayStr) {
+          appState.alarm.lastTriggeredDate = todayStr;
+          persistState();
+          playMorningChime(false);
+          showToast(`⏰ ${appState.alarm.time} 모닝 브리핑 알람입니다!`);
+        }
+      } else {
+        alarmBadge.textContent = '⏰ 알람 꺼짐';
+        alarmBadge.classList.add('opacity-45');
+      }
+
+      renderSubwayWidget(now);
+
+      newsCycleCounter++;
+      const pct = Math.min(100, (newsCycleCounter / NEWS_INTERVAL_SEC) * 100);
+      document.getElementById('newsProgressBar').style.width = `${pct}%`;
+      if (newsCycleCounter >= NEWS_INTERVAL_SEC) {
+        newsCycleCounter = 0;
+        activeNewsIndex = (activeNewsIndex + 1) % appState.news.length;
+        renderNewsWidget();
+      }
+    }
+
+    function renderAll() {
+      const now = new Date();
+      renderWeatherWidget();
+      renderSubwayWidget(now);
+      renderNewsWidget();
+      renderBriefingWidget();
+    }
+
+    /*************************************************************************
+     * 9. 설정 모달 제어 및 편집 폼 바인딩
+     *************************************************************************/
+    function openSettingsModal(initialTab = 'subway') {
+      populateSettingsForm();
+      switchSettingsTab(initialTab);
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    function switchSettingsTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.settings-tab').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.className = 'settings-tab px-4 py-2.5 rounded-t-xl text-sm font-black bg-[#F4EFE6] text-stone-800 border-t border-x border-stone-300 cursor-pointer';
+        } else {
+          btn.className = 'settings-tab px-4 py-2.5 rounded-t-xl text-sm font-bold text-stone-500 hover:text-stone-800 cursor-pointer';
+        }
+      });
+    }
+
+    function populateSettingsForm() {
+      document.getElementById('cfgSubwayMode').value = appState.subway.mode;
+      document.getElementById('cfgSubwayOffset').value = appState.subway.offsetMinutes;
+      document.getElementById('cfgSeoulApiKey').value = appState.subway.apiKey || DEFAULT_SEOUL_SUBWAY_KEY;
+
+      const w = appState.weather;
+      document.getElementById('cfgWeatherLoc').value = w.location;
+      document.getElementById('cfgWeatherScene').value = w.scene || 'sunny';
+      document.getElementById('cfgUmbrellaNeeded').value = String(Boolean(w.umbrellaNeeded));
+      document.getElementById('cfgWeatherCond').value = w.condition;
+      document.getElementById('cfgWeatherTemp').value = w.temp;
+      document.getElementById('cfgWeatherHumidity').value = w.humidity ?? 45;
+      document.getElementById('cfgWeatherMin').value = w.min;
+      document.getElementById('cfgWeatherMax').value = w.max;
+      document.getElementById('cfgRainM').value = w.morningRain;
+      document.getElementById('cfgOutfitGuide').value = w.outfitGuide;
+
+      const newsContainer = document.getElementById('cfgNewsList');
+      newsContainer.innerHTML = '';
+      appState.news.forEach(item => addNewsInputRow(item));
+
+      const b = appState.briefing;
+      document.getElementById('cfgCommuteTraffic').value = b.trafficText;
+      document.getElementById('cfgCommuteOutfit').value = b.outfitText;
+      document.getElementById('cfgDailyQuote').value = b.quoteText;
+      document.getElementById('cfgDailyAuthor').value = b.quoteAuthor;
+
+      document.getElementById('cfgAlarmEnabled').value = String(appState.alarm.enabled);
+      document.getElementById('cfgAlarmTime').value = appState.alarm.time;
+    }
+
+    function addNewsInputRow(item = { category: '주요뉴스', title: '', summary: '' }) {
+      const container = document.getElementById('cfgNewsList');
+      const div = document.createElement('div');
+      div.className = 'news-cfg-row bg-white/85 border border-stone-200 rounded-2xl p-3 space-y-2';
+      div.innerHTML = `
+        <div class="flex gap-2">
+          <input type="text" placeholder="분야" value="${item.category}" class="news-cat w-28 bg-white border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs text-stone-800 font-bold" />
+          <input type="text" placeholder="뉴스 헤드라인 제목" value="${item.title}" class="news-title flex-1 bg-white border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs text-stone-800 font-bold" />
+          <button type="button" onclick="this.closest('.news-cfg-row').remove()" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold cursor-pointer">삭제</button>
+        </div>
+        <input type="text" placeholder="한줄 브리핑 요약 설명" value="${item.summary}" class="news-sum w-full bg-white border border-stone-300 rounded-lg px-2.5 py-1.5 text-xs text-stone-600" />
+      `;
+      container.appendChild(div);
+    }
+
+    function applyWeatherPreset(type) {
+      const presets = {
+        sunny: { scene: 'sunny', umb: 'false', cond: '맑고 쾌청한 하늘', temp: -1, hum: 44, min: -3, max: 6, rm: 0, guide: '하루 중 비 예보 없음 · 두꺼운 겉옷 착용 권장 (우산 불필요)' },
+        rainy: { scene: 'rainy', umb: 'true', cond: '비 내림 · 강수 예보', temp: 7, hum: 85, min: 5, max: 10, rm: 85, guide: '오늘 비 예보(최대 85%)가 있습니다 · 외출 시 우산을 꼭 챙기세요!' },
+        cloudy: { scene: 'cloudy', umb: 'false', cond: '구름많음', temp: 4, hum: 58, min: 1, max: 9, rm: 20, guide: '비 예보는 낮으나 일교차 대비 겉옷 착용 권장' },
+        snowy: { scene: 'snowy', umb: 'true', cond: '눈 내림 · 강설 예보', temp: -4, hum: 76, min: -6, max: 0, rm: 80, guide: '오늘 눈 예보(최대 80%)가 있습니다 · 우산 및 방한화 지참 권장!' }
+      };
+      const p = presets[type];
+      if (!p) return;
+      document.getElementById('cfgWeatherScene').value = p.scene;
+      document.getElementById('cfgUmbrellaNeeded').value = p.umb;
+      document.getElementById('cfgWeatherCond').value = p.cond;
+      document.getElementById('cfgWeatherTemp').value = p.temp;
+      document.getElementById('cfgWeatherHumidity').value = p.hum;
+      document.getElementById('cfgWeatherMin').value = p.min;
+      document.getElementById('cfgWeatherMax').value = p.max;
+      document.getElementById('cfgRainM').value = p.rm;
+      document.getElementById('cfgOutfitGuide').value = p.guide;
+      showToast('날씨 프리셋이 반영되었습니다. 하단 저장 버튼을 눌러주세요.');
+    }
+
+    function saveAllSettings() {
+      const sceneIconMap = { sunny: '☀️', rainy: '🌧️', cloudy: '☁️', snowy: '❄️' };
+      const selectedScene = document.getElementById('cfgWeatherScene').value || 'sunny';
+
+      appState.subway = {
+        mode: document.getElementById('cfgSubwayMode').value,
+        offsetMinutes: Number(document.getElementById('cfgSubwayOffset').value) || 0,
+        apiKey: document.getElementById('cfgSeoulApiKey').value.trim() || DEFAULT_SEOUL_SUBWAY_KEY
+      };
+
+      appState.weather = {
+        ...appState.weather,
+        scene: selectedScene,
+        location: document.getElementById('cfgWeatherLoc').value.trim() || '부천시 중동역 일대',
+        icon: sceneIconMap[selectedScene] || '☀️',
+        umbrellaNeeded: document.getElementById('cfgUmbrellaNeeded').value === 'true',
+        condition: document.getElementById('cfgWeatherCond').value.trim() || '맑음',
+        temp: Number(document.getElementById('cfgWeatherTemp').value),
+        humidity: Number(document.getElementById('cfgWeatherHumidity').value) || 45,
+        min: Number(document.getElementById('cfgWeatherMin').value),
+        max: Number(document.getElementById('cfgWeatherMax').value),
+        morningRain: Number(document.getElementById('cfgRainM').value),
+        outfitGuide: document.getElementById('cfgOutfitGuide').value.trim(),
+        isLive: false
+      };
+
+      const newNews = [];
+      document.querySelectorAll('.news-cfg-row').forEach(row => {
+        const title = row.querySelector('.news-title').value.trim();
+        if (title) {
+          newNews.push({
+            category: row.querySelector('.news-cat').value.trim() || '주요뉴스',
+            title,
+            summary: row.querySelector('.news-sum').value.trim() || ''
+          });
+        }
+      });
+      if (newNews.length > 0) appState.news = newNews;
+
+      appState.briefing = {
+        trafficText: document.getElementById('cfgCommuteTraffic').value.trim(),
+        outfitText: document.getElementById('cfgCommuteOutfit').value.trim(),
+        quoteText: document.getElementById('cfgDailyQuote').value.trim(),
+        quoteAuthor: document.getElementById('cfgDailyAuthor').value.trim()
+      };
+
+      appState.alarm.enabled = document.getElementById('cfgAlarmEnabled').value === 'true';
+      appState.alarm.time = document.getElementById('cfgAlarmTime').value || '07:00';
+
+      persistState();
+      fetchSeoulSubwayAPI(false);
+      renderAll();
+      closeSettingsModal();
+      showToast('✅ 모든 브리핑 보드 설정이 저장되었습니다.');
+    }
+
+    function resetAllDefaults() {
+      appState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      persistState();
+      populateSettingsForm();
+      renderAll();
+      fetchLiveWeather(false);
+      fetchSeoulSubwayAPI(false);
+      showToast('기본 초기 설정(발급된 중동역 API 키 포함)으로 복원되었습니다.');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      document.getElementById('toastMessage').textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-4');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-4');
+      }, 3200);
+    }
+
+    /*************************************************************************
+     * 10. 즉시 초기화
+     *************************************************************************/
+    function initDashboard() {
+      scaleTvStage();
+      initWeatherBoxCanvas();
+      drawWeatherBoxLoop();
+      renderAll();
+      updateClockAndLoop();
+      fetchLiveWeather(false);
+      fetchSeoulSubwayAPI(false);
+
+      setInterval(updateClockAndLoop, 1000);
+      setInterval(() => fetchSeoulSubwayAPI(false), 30000);
+      setInterval(() => fetchLiveWeather(false), 600000);
+    }
+
+    window.addEventListener('resize', scaleTvStage);
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initDashboard);
+    } else {
+      initDashboard();
+    }
+  </script>
+</body>
+</html>
